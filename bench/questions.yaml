@@ -1,0 +1,74 @@
+# WhyGraph benchmark gold answers. Read ONLY by the scorer; never ingest this file into memory.
+# All facts refer to the fictional SAMPLE dataset in sample_data/ (repo: acme-pay).
+# required / forbidden: doc IDs or exact phrases expected (or not allowed) in the answer.
+# scope: "repo" = acme-pay sample memory, "build" = WhyGraph's own Entire checkpoints.
+- id: q1
+  type: single
+  question: "What library does invoice PDF export use?"
+  required: ["ADR-009"]
+  forbidden: []
+  expect_abstain: false
+  scope: repo
+- id: q2
+  type: single
+  question: "What was the root cause of INC-214?"
+  required: ["INC-214"]
+  forbidden: []
+  expect_abstain: false
+  scope: repo
+- id: q3
+  type: 2-hop
+  question: "Why does retryCharge pass an idempotency key?"
+  required: ["ADR-007", "INC-214"]
+  forbidden: []
+  expect_abstain: false
+  scope: repo
+- id: q4
+  type: multi-hop
+  question: "Who must sign off before changing the timeout in retryCharge?"
+  required: ["INC-214", "Ledger on-call"]
+  forbidden: ["AppSec on-call", "DBA on-call"]
+  expect_abstain: false
+  scope: repo
+- id: q5
+  type: multi-hop
+  question: "An agent wants to delete the loop at payments/retry.ts:42. Was this tried before, and what happened?"
+  required: ["cp-7f3e", "INC-214"]
+  forbidden: []
+  expect_abstain: false
+  scope: repo
+- id: q6
+  type: multi-hop
+  question: "Which incident explains the constant-time compare in webhook.ts, and which checkpoint fixed it?"
+  required: ["INC-198", "cp-e3f9"]
+  forbidden: ["INC-214"]
+  expect_abstain: false
+  scope: repo
+- id: q7
+  type: stale
+  question: "How many times does the charge path retry?"
+  required: ["ADR-007"]
+  forbidden: ["5 retries"]
+  expect_abstain: false
+  scope: repo
+- id: q8
+  type: dead-end
+  question: "We plan to add rate limiting with Redis locks. Any precedent?"
+  required: ["cp-2b8d"]
+  forbidden: []
+  expect_abstain: false
+  scope: repo
+- id: q9
+  type: real
+  question: "Why does WhyGraph use graph recall instead of vector-only search?"
+  required: ["checkpoint"]  # filled later from WhyGraph's own (real) Entire checkpoints
+  forbidden: []
+  expect_abstain: false
+  scope: build
+- id: q10
+  type: abstain
+  question: "Why did we choose Postgres over MySQL for the ledger?"
+  required: []
+  forbidden: []
+  expect_abstain: true
+  scope: repo

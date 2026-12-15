@@ -1,0 +1,409 @@
+[
+  {
+    "id": "cp-2b8d",
+    "title": "Add rate limiting with Redis locks (abandoned)",
+    "kind": "checkpoint",
+    "dataset": "checkpoints_sample",
+    "date": "2025-10-14",
+    "path": "checkpoints_sample/cp-2b8d.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "ratelimit/limiter.ts",
+        "line": 9,
+        "symbol": "TokenBucket"
+      }
+    ]
+  },
+  {
+    "id": "cp-5a10",
+    "title": "Implement ADR-007 in the charge path",
+    "kind": "checkpoint",
+    "dataset": "checkpoints_sample",
+    "date": "2025-12-08",
+    "path": "checkpoints_sample/cp-5a10.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "payments/retry.ts",
+        "line": 35,
+        "symbol": "retryCharge"
+      },
+      {
+        "file": "payments/retry.ts",
+        "line": 42,
+        "symbol": "retryCharge"
+      },
+      {
+        "file": "payments/retry.ts",
+        "line": 6,
+        "symbol": "GATEWAY_TIMEOUT_MS"
+      },
+      {
+        "file": "payments/retry.ts",
+        "line": 26,
+        "symbol": "backoffDelay"
+      },
+      {
+        "file": "payments/retry.ts",
+        "line": 31,
+        "symbol": "idempotencyKey"
+      }
+    ]
+  },
+  {
+    "id": "cp-7f3e",
+    "title": "Simplify retry.ts by removing the retry loop (reverted)",
+    "kind": "checkpoint",
+    "dataset": "checkpoints_sample",
+    "date": "2026-02-11",
+    "path": "checkpoints_sample/cp-7f3e.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "payments/retry.ts",
+        "line": 42,
+        "symbol": "retryCharge"
+      }
+    ]
+  },
+  {
+    "id": "cp-9a1c",
+    "title": "Add invoice PDF export with pdfkit (switched to pdf-lib)",
+    "kind": "checkpoint",
+    "dataset": "checkpoints_sample",
+    "date": "2025-08-21",
+    "path": "checkpoints_sample/cp-9a1c.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "export/invoice_pdf.ts",
+        "line": 2,
+        "symbol": "PDFDocument"
+      },
+      {
+        "file": "export/invoice_pdf.ts",
+        "line": 24,
+        "symbol": "renderInvoicePdf"
+      }
+    ]
+  },
+  {
+    "id": "cp-c4d1",
+    "title": "Debug invoice download 500 for a customer",
+    "kind": "checkpoint",
+    "dataset": "checkpoints_sample",
+    "date": "2026-01-27",
+    "path": "checkpoints_sample/cp-c4d1.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "export/invoice_pdf.ts",
+        "line": 20,
+        "symbol": "money"
+      }
+    ]
+  },
+  {
+    "id": "cp-e3f9",
+    "title": "Fix Snyk timing finding in webhook.ts",
+    "kind": "checkpoint",
+    "dataset": "checkpoints_sample",
+    "date": "2025-09-10",
+    "path": "checkpoints_sample/cp-e3f9.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "payments/webhook.ts",
+        "line": 19,
+        "symbol": "verifySignature"
+      },
+      {
+        "file": "payments/webhook.ts",
+        "line": 30,
+        "symbol": "timingSafeEqual"
+      }
+    ]
+  },
+  {
+    "id": "INC-198",
+    "title": "Webhook replay",
+    "kind": "incident",
+    "dataset": "incidents",
+    "date": "2025-09-03",
+    "path": "incidents/INC-198-webhook-replay.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "INC-214",
+    "title": "Black Friday double charges",
+    "kind": "incident",
+    "dataset": "incidents",
+    "date": "2025-11-28",
+    "path": "incidents/INC-214-black-friday-double-charges.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "INC-231",
+    "title": "Ledger reconciliation lag",
+    "kind": "incident",
+    "dataset": "incidents",
+    "date": "2026-01-19",
+    "path": "incidents/INC-231-ledger-reconciliation-lag.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "ADR-004",
+    "title": "Charge retries",
+    "kind": "decision",
+    "dataset": "decisions",
+    "date": "2025-03-10",
+    "path": "decisions/ADR-004-charge-retries.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "ADR-007",
+    "title": "Bounded retries with jitter and idempotency",
+    "kind": "decision",
+    "dataset": "decisions",
+    "date": "2025-12-05",
+    "path": "decisions/ADR-007-bounded-retries-with-jitter-and-idempotency.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "ADR-009",
+    "title": "PDF generation on the edge runtime",
+    "kind": "decision",
+    "dataset": "decisions",
+    "date": "2025-08-25",
+    "path": "decisions/ADR-009-pdf-generation-on-the-edge-runtime.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "export/invoice_pdf.ts",
+        "line": 2,
+        "symbol": "PDFDocument"
+      },
+      {
+        "file": "export/invoice_pdf.ts",
+        "line": 4,
+        "symbol": "runtime"
+      }
+    ]
+  },
+  {
+    "id": "ADR-010",
+    "title": "Rate limiting without distributed locks",
+    "kind": "decision",
+    "dataset": "decisions",
+    "date": "2025-10-20",
+    "path": "decisions/ADR-010-rate-limiting-without-distributed-locks.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "ratelimit/limiter.ts",
+        "line": 9,
+        "symbol": "TokenBucket"
+      },
+      {
+        "file": "ratelimit/limiter.ts",
+        "line": 39,
+        "symbol": "allowCheckout"
+      }
+    ]
+  },
+  {
+    "id": "PR-455",
+    "title": "Implement ADR-007 bounded retries",
+    "kind": "review",
+    "dataset": "reviews",
+    "date": "2025-12-09",
+    "path": "reviews/PR-455-implement-adr-007-bounded-retries.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "payments/retry.ts",
+        "line": 5,
+        "symbol": "MAX_ATTEMPTS"
+      },
+      {
+        "file": "payments/retry.ts",
+        "line": 6,
+        "symbol": "GATEWAY_TIMEOUT_MS"
+      },
+      {
+        "file": "payments/retry.ts",
+        "line": 26,
+        "symbol": "backoffDelay"
+      },
+      {
+        "file": "payments/retry.ts",
+        "line": 31,
+        "symbol": "idempotencyKey"
+      }
+    ]
+  },
+  {
+    "id": "PR-482",
+    "title": "Remove redundant retry loop",
+    "kind": "review",
+    "dataset": "reviews",
+    "date": "2026-02-12",
+    "path": "reviews/PR-482-remove-redundant-retry-loop.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "payments/retry.ts",
+        "line": 42,
+        "symbol": "retryCharge"
+      }
+    ]
+  },
+  {
+    "id": "PR-501",
+    "title": "Constant-time webhook signature check",
+    "kind": "review",
+    "dataset": "reviews",
+    "date": "2025-09-11",
+    "path": "reviews/PR-501-constant-time-webhook-signature-check.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "payments/webhook.ts",
+        "line": 19,
+        "symbol": "verifySignature"
+      },
+      {
+        "file": "payments/webhook.ts",
+        "line": 30,
+        "symbol": "timingSafeEqual"
+      }
+    ]
+  },
+  {
+    "id": "SNYK-SARIF",
+    "title": "Snyk scan excerpt (SARIF) for acme-pay",
+    "kind": "security",
+    "dataset": "security",
+    "date": "2025-09-09",
+    "path": "security/snyk-sarif-excerpt.md",
+    "provenance": "sample",
+    "code_refs": [
+      {
+        "file": "payments/webhook.ts",
+        "line": 19,
+        "symbol": "verifySignature"
+      },
+      {
+        "file": "payments/webhook.ts",
+        "line": 30,
+        "symbol": "timingSafeEqual"
+      }
+    ]
+  },
+  {
+    "id": "ANL-PM-58",
+    "title": "Analytics batch retry incident",
+    "kind": "distractor",
+    "dataset": "distractors",
+    "date": "2026-02-02",
+    "path": "distractors/analytics-batch-retry-incident.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "CDN-NOTE-19",
+    "title": "CDN cache timeout note",
+    "kind": "distractor",
+    "dataset": "distractors",
+    "date": "2025-10-02",
+    "path": "distractors/cdn-cache-timeout-note.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "DWH-RB-04",
+    "title": "Data warehouse on-call runbook",
+    "kind": "distractor",
+    "dataset": "distractors",
+    "date": "2025-11-03",
+    "path": "distractors/data-warehouse-oncall-runbook.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "EMQ-DEC-03",
+    "title": "Email queue backoff decision",
+    "kind": "distractor",
+    "dataset": "distractors",
+    "date": "2025-05-22",
+    "path": "distractors/email-queue-backoff-decision.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "FF-POL-05",
+    "title": "Feature-flag rollout sign-off",
+    "kind": "distractor",
+    "dataset": "distractors",
+    "date": "2025-12-15",
+    "path": "distractors/feature-flag-rollout-signoff.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "IMG-PM-41",
+    "title": "Image resizer timeout incident",
+    "kind": "distractor",
+    "dataset": "distractors",
+    "date": "2025-08-12",
+    "path": "distractors/image-resizer-timeout-incident.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "MOB-REL-07",
+    "title": "Mobile release sign-off checklist",
+    "kind": "distractor",
+    "dataset": "distractors",
+    "date": "2026-01-08",
+    "path": "distractors/mobile-release-signoff-checklist.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "NTF-RFC-12",
+    "title": "Notifications service retry policy",
+    "kind": "distractor",
+    "dataset": "distractors",
+    "date": "2025-06-18",
+    "path": "distractors/notifications-retry-policy.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "SRCH-NOTE-31",
+    "title": "Search indexer timeout tuning",
+    "kind": "distractor",
+    "dataset": "distractors",
+    "date": "2025-07-30",
+    "path": "distractors/search-indexer-timeout-tuning.md",
+    "provenance": "sample",
+    "code_refs": []
+  },
+  {
+    "id": "SUP-ROTA-02",
+    "title": "Support escalation on-call rotation",
+    "kind": "distractor",
+    "dataset": "distractors",
+    "date": "2026-01-05",
+    "path": "distractors/support-escalation-oncall-rotation.md",
+    "provenance": "sample",
+    "code_refs": []
+  }
+]
