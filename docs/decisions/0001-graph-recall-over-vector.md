@@ -1,78 +1,76 @@
 ---
 id: ADR-WG-001
-title: "Graph recall over vector-only recall for why-questions"
+title: "Graph recall over vector-only recall as the default arm"
 kind: build
 dataset: build
 provenance: real
-status: Accepted
 date: "2026-12-15"
-checkpoint: "{{CHECKPOINT_ID}}"
+decision: true
+tried: "We ran the three-arm benchmark (off, vector-only CHUNKS k=5, graph completion plus supersession closure) on the same 10 questions, model and synthesis prompt."
+learned: "Graph recall scored 9/10 with 4/4 multi-hop, vector-only 6/10 with 1/4 multi-hop and off 2/10 with 0/4, at a median of 4192 ms for graph against 2668 ms for vector."
+changed: "The default recall arm for API, MCP and CLI clients moved from vector to graph, and vector stays as an explicit opt-in and measured baseline."
 ---
 
 <!-- Maintainers: this file is ingested into WhyGraph's own memory (dataset "build").
-Keep it free of sample-repository facts (document IDs, names, owners), or it will leak
-benchmark answers into recall. Fill every {{...}} placeholder before running `make seed`. -->
+It deliberately contains no sample-repository facts (document IDs, names, owners), so it
+cannot leak benchmark answers into recall. Per-question answers live in
+bench/results/run-1.json, which is never ingested. -->
 
-# ADR-WG-001: Graph recall over vector-only recall for why-questions
+# ADR-WG-001: Graph recall over vector-only recall as the default arm
 
 - **Status:** Accepted
 - **Date:** 2026-12-15
-- **Decision checkpoint:** Entire checkpoint `{{CHECKPOINT_ID}}`. Inspect it with `entire checkpoint explain {{CHECKPOINT_ID}}`.
-- **Decided:** after measuring, not before. The benchmark below was built and run first, and the decision follows its result.
+- **Decided:** after measuring, not before. The benchmark below was run first and the decision follows its numbers.
+- **Decision checkpoint:** the Entire checkpoint linked to the commit that introduced this record (its `Entire-Checkpoint:` trailer). The checkpoint excerpt in `sample_data/memory/checkpoints_real/` names it.
 
 ## Context
 
-WhyGraph answers the question *why does this line of code exist?* In the projects WhyGraph is built for, that answer is several links away from the code. A line sits inside a function. An agent checkpoint connects the function to a decision record. The decision record cites an incident. The incident sets an approval rule for future changes. The decision record and the incident describe the code in business terms and never name the file or the function, so the one document that holds the answer shares almost no words with the question.
+WhyGraph answers the question *why does this line of code exist?* That answer is usually several links away from the code. A function is connected by an agent checkpoint to a decision record, the decision record cites an incident, and the incident sets an approval rule. The decision record and the incident describe the code in business terms and rarely name the file, so the document that holds the answer shares few words with the question. Look-alike documents about other services share the operational vocabulary.
 
-The rest of a realistic corpus makes this harder. Many documents about other services use the same operational vocabulary, so they look similar to the question without answering it. A retriever that ranks by similarity alone tends to return those look-alikes, or the right document without the link that makes it relevant.
+`backend/whygraph/api.py` had `DEFAULT_MODE = "vector"`. That was a placeholder chosen because it is cheapest, with a note to revisit once the benchmark had real numbers. The default matters because it is the arm that every API, MCP and CLI client gets when it does not pick one, and agents usually do not pick one.
 
-We had to pick the retrieval path for multi-hop why-questions, for the Dead-End Radar (plans) and for the Fence Guard (diffs).
+## Options
+
+1. **Off:** no memory. A floor that shows whether memory is load-bearing.
+2. **Vector-only:** Cognee `SearchType.CHUNKS`, k = 5 (k fixed before the first run and not tuned).
+3. **Graph:** Cognee `SearchType.GRAPH_COMPLETION` (context only), plus a supersession closure that injects reviewer corrections with `SUPERSEDES` links as newer, authoritative facts.
+
+All three arms use the same LLM (`openai/gpt-4.1-mini`, as reported by `/api/health`), the same synthesis prompt and the same questions, so the comparison isolates retrieval. Scoring is deterministic from gold answers kept outside memory (`bench/questions.yaml`): required IDs or phrases must appear, a forbidden phrase fails a question unless its sentence marks it as outdated, and the abstain question passes only with no citations and an explicit abstention. There is no LLM judge.
+
+## Measurements
+
+Run on 2026-12-15 (`ran_at` 2026-12-15T23:34:40Z) against the seeded memory (263 nodes, 480 edges). n = 10 questions on a fictional sample corpus, 4 of them multi-hop (type contains "hop"). Raw output: `bench/results/run-1.json`. The median is the engine's upper median over the 10 questions.
+
+| Arm | Hits / n | Multi-hop hits | Median latency | Median context |
+|---|:---:|:---:|:---:|:---:|
+| Off | 2 / 10 | 0 / 4 | 944 ms | 0 tokens |
+| Vector-only (CHUNKS, k = 5) | 6 / 10 | 1 / 4 | 2668 ms | ~1234 tokens |
+| Graph (GRAPH_COMPLETION + supersession) | 9 / 10 | 4 / 4 | 4192 ms | ~4322 tokens |
+
+What the per-question results show:
+
+- **Multi-hop.** Vector missed three of the four. In each case it found the first document (the decision record or the reverted checkpoint) but not the linked one. On the 2-hop *why* question and the *was this tried before* question it described the incident in prose without identifying the incident record. On the approval question it said sign-off "is required" without naming who signs off. Graph named the incident and the approving on-call role in all three. Both arms answered the fourth multi-hop question (incident plus fixing checkpoint) correctly.
+- **Stale.** Both arms passed. Both gave the current retry count and marked the older, superseded count as replaced. With this corpus, vector chunks happened to contain the superseding record, so this question does not separate the arms.
+- **Dead-end.** Both arms passed. Both surfaced the abandoned distributed-lock attempt and the decision that replaced it.
+- **Abstain.** All three arms abstained correctly, with no citations. Graph did not invent an answer from loosely related nodes.
+- **Real (WhyGraph's own build history).** All arms missed. The bench queries every question with the sample-repo scope, and the scorer requires the literal word "checkpoint". Both memory arms answered from an earlier decision record of this same choice that was already in memory, and cited it, but did not use the word. This question is not evidence for either arm.
+- **Scorer artifact.** Off's 2 hits are the abstain question and a single-hop question whose required ID appears in the question itself, which Off echoed while saying it had no memory. Off's real score is closer to 1 / 10.
+
+An earlier run of the same benchmark on this corpus and model, already recorded in memory, measured the same totals (9/4 for graph, 6/1 for vector). This run reproduced them independently.
 
 ## Decision
 
-Use **Cognee graph completion** (`SearchType.GRAPH_COMPLETION`, `top_k = 12`, context only) plus a **supersession closure** for multi-hop recall: the Graph mode of `/api/why` and `/api/ask`, and every Dead-End Radar and Fence Guard check. The supersession closure injects reviewer corrections, each with a `SUPERSEDES` link to the source it replaces, as authoritative facts that are newer than that source.
-
-Keep **vector-only recall** (`SearchType.CHUNKS`, k = 5) available as a comparison arm in the UI and the benchmark, and keep an **Off** arm to show that memory is load-bearing.
-
-## How we decided: measure first
-
-Before choosing, we built a three-arm benchmark. Every arm uses the same model, the same synthesis prompt and the same questions. Only the memory context differs, so the comparison isolates retrieval. The vector arm's k was fixed at 5 before the first run and was not tuned afterwards. Scoring is deterministic from gold answers kept outside memory: required IDs or phrases must appear, forbidden phrases fail a question unless the sentence marks them as outdated, and one question must be answered with an abstention. There is no LLM judge.
-
-| Arm | Memory context | Hits | Multi-hop hits |
-|---|---|:---:|:---:|
-| Off | none | {{OFF_HITS}} / {{N}} | – |
-| Vector-only | `CHUNKS`, k = 5 | {{VECTOR_HITS}} / {{N}} | {{MH_VECTOR}} / {{MH_TOTAL}} |
-| Graph | `GRAPH_COMPLETION`, `top_k = 12`, plus supersession closure | {{GRAPH_HITS}} / {{N}} | {{MH_GRAPH}} / {{MH_TOTAL}} |
-
-Run on {{BENCH_DATE}} with {{MODEL}}. n = {{N}} questions on a fictional sample corpus.
-
-The decision checkpoint `{{CHECKPOINT_ID}}` records the same reasoning in three parts:
-
-- **Tried:** vector-only recall over the full corpus, distractors included, on the multi-hop questions.
-- **Learned:** similarity ranking surfaces documents that share vocabulary with the question rather than the document linked to the code, so multi-hop questions fail or pick the wrong owner.
-- **Changed:** multi-hop recall moved to graph completion with a supersession closure, and the vector arm stayed as a measured baseline.
+Graph beats vector on the multi-hop questions, 4 / 4 against 1 / 4, which are the questions WhyGraph exists to answer. Overall it scores 9 / 10 against 6 / 10, and it is never worse than vector on any question. `DEFAULT_MODE` becomes `"graph"`. Vector-only stays available as an explicit `mode: "vector"` for clients that put latency or cost first, and Off stays as the control arm.
 
 ## Consequences
 
 **Positive**
 
-- Answers can follow links across document types: code, checkpoint, decision, incident, rule.
-- The UI can show the provenance path behind an answer, because recall returns graph elements, not just text.
-- A correction can supersede an older source without deleting it, so answers can say "was X until a date, now Y".
-- The Fence Guard can connect a diff that deletes code to the incident and decision that protect it.
+- Default answers follow links across document types (code, checkpoint, decision, incident, rule) and name the incident and approver behind a guard, which is what the Fence Guard and Dead-End Radar need.
+- The provenance path and the supersession closure become the default behaviour, not an opt-in.
 
 **Negative**
 
-- Graph completion is slower than a chunk lookup, and building the graph costs LLM calls at ingest time.
-- Graph quality depends on the extraction model. A different provider or Cognee version can change results, so we re-measure after changing either.
-- n = {{N}} is small and we wrote the corpus, so this is evidence for the design, not proof of real-world accuracy.
-
-## Alternatives considered
-
-1. **Vector-only recall with a larger k.** Not adopted. A larger k adds more look-alike documents and still does not supply the missing link between code and decision. We fixed k before measuring so that we would not tune the baseline to the test.
-2. **Put every document in the prompt.** Not adopted for the product setting. Agents call WhyGraph before every edit, so per-call cost and latency matter, and a prompt dump offers no provenance path, no supersession and no verifiable forget. We have not measured this arm yet, and it is on the roadmap.
-3. **A hand-maintained index from code to documents.** Not adopted. Those links are exactly what teams fail to maintain, and agent checkpoints already record them as a side effect of the work.
-
-## Provenance
-
-This record is real WhyGraph build history (`provenance: real`). It is ingested into the `build` dataset so that WhyGraph can explain its own design: ask *Why does WhyGraph use graph recall instead of vector-only search?* with `scope: build`, and the answer should cite this record and checkpoint `{{CHECKPOINT_ID}}`.
+- Median latency rises by about 1.5 s (4192 ms against 2668 ms), and synthesis context grows about 3.5x (~4.3k against ~1.2k tokens), which adds per-call LLM cost.
+- Graph quality depends on the extraction model and the Cognee version, so we re-run `POST /api/bench/run` after changing either and revisit this record if multi-hop drops.
+- n = 10, with 4 multi-hop questions, on a corpus we wrote. This is evidence for the design, not proof of real-world accuracy. The scorer issues above (q9 scope and wording, the Off echo) should be fixed before larger runs.

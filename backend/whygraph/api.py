@@ -35,9 +35,12 @@ app.add_middleware(
 
 LOOPBACK = {"127.0.0.1", "::1", "localhost", "testclient"}
 Mode = Literal["off", "vector", "graph"]
-# Default recall arm for API / MCP / CLI clients that do not pick one. It starts as
-# vector-only (cheapest to run); revisit once the three-arm benchmark has real numbers.
-DEFAULT_MODE: Mode = "vector"
+# Default recall arm for API / MCP / CLI clients that do not pick one. Chosen by
+# measurement (bench/results/run-1.json, gpt-4.1-mini, n=10): graph 9/10 hits and 4/4
+# multi-hop, vector 6/10 and 1/4, off 2/10 and 0/4. Graph costs more: median 4192 ms
+# against 2668 ms, and about 3.5x the context tokens. Vector stays available as an
+# explicit opt-in. See docs/decisions/0001-graph-recall-over-vector.md (ADR-WG-001).
+DEFAULT_MODE: Mode = "graph"
 _reseed_task: asyncio.Task | None = None
 _bench_lock = asyncio.Lock()
 
