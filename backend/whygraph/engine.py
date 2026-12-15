@@ -45,6 +45,17 @@ Rules:
 Return a JSON object: {"answer": "<markdown>", "cited": ["<ID>", ...], "confidence": "high"|"medium"|"low",
  "superseded": [{"old": "...", "new": "...", "since": "...", "ref": "<ID>"}]}"""
 
+WHY_STYLE = """
+FORMAT for this answer (a code-line explanation), as markdown inside "answer":
+**<one-line verdict, e.g. "Keep it: this loop is an incident fence.">**
+
+- **Why it exists:** <decision + incident, cited>
+- **Tried before:** <failed/reverted attempts with checkpoint IDs, or "no recorded attempts">
+- **Sign-off:** <who must approve changes, cited, or "none recorded">
+- **Blast radius:** <callers/callees from CODE IMPACT if given, else omit this bullet>
+- **Current state:** <superseded facts as "was X until <date>, now Y", or omit>
+Keep each bullet to one or two sentences."""
+
 OFF_CONTEXT = "(memory is OFF: no project history is available. Answer only from the code and question; if project history is needed, say you cannot know.)"
 
 CHECK_SYSTEM = """You are WhyGraph's Dead-End Radar. A developer or coding agent is about to make a change.
@@ -178,7 +189,7 @@ def _datasets(scope: str) -> list[str]:
 
 
 async def answer(question: str, mode: str = "graph", scope: str = "repo", code: str = "",
-                 session_id: str = "", recall_query: str | None = None, extra=None) -> dict:
+                 session_id: str = "", recall_query: str | None = None, extra=None, style: str = "") -> dict:
     t_start = time.perf_counter()
     trace: list[dict] = [
         {"op": "route", "label": f"mode={mode} · scope={scope}", "detail": f"session {session_id[:8] or '-'}", "ms": 0}
@@ -241,7 +252,7 @@ async def answer(question: str, mode: str = "graph", scope: str = "repo", code: 
     if corrections_text:
         user += f"\n{corrections_text}\n"
     try:
-        out, llm_ms = await chat_json(SYNTH_SYSTEM, user)
+        out, llm_ms = await chat_json(SYNTH_SYSTEM + (WHY_STYLE if style == "why" else ""), user)
     except LLMError as exc:
         raise RuntimeError(str(exc)) from exc
     trace.append({"op": "llm", "label": "synthesize cited answer", "model": PROVIDER.label, "ms": llm_ms})
@@ -294,7 +305,7 @@ async def why(repo: str, file: str, line: int, line_end: int | None, question: s
     recall_query = f"{q} Symbol: {sym.name if sym else ''}. File: {file}. Code: {lines[line - 1].strip()}"
     extra = asyncio.ensure_future(_impact_context(sym.name)) if sym else None
     res = await answer(q, mode=mode, scope="repo", code=f"{where}\n{snippet}", session_id=session_id,
-                       recall_query=recall_query, extra=extra)
+                       recall_query=recall_query, extra=extra, style="why")
     res["question"] = q
     res["location"] = {"repo": repo, "file": file, "line": line, "line_end": end, "symbol": sym.name if sym else None}
     store.log_event("recall", f"why {where} [{mode}]", f"{len(res['citations'])} citation(s), {res['latency_ms']} ms")
