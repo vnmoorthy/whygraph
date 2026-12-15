@@ -23,6 +23,7 @@ import yaml
 from . import memory, store
 from .corpus import (
     BUILD_DATASETS,
+    load_docs,
     RECALL_DATASETS,
     Doc,
     doc_by_ref,
@@ -114,6 +115,64 @@ def _citation(ref: str, context: str) -> dict | None:
     return None
 
 
+IDENT_RE = re.compile(r"\b([a-z]+[A-Z][A-Za-z0-9]+|[A-Za-z0-9_/.-]+\.(?:ts|tsx|js|py))\b")
+
+
+def _anchor_refs(text: str) -> list[str]:
+    """Code anchors: symbols and files named in the question/code -> docs whose code_refs touch them."""
+    idents = set(IDENT_RE.findall(text or ""))
+    if not idents:
+        return []
+    out: list[str] = []
+    for d in load_docs():
+        for r in d.code_refs:
+            f, sym = str(r.get("file", "")), str(r.get("symbol") or "")
+            if (sym and sym in idents) or (f and any(i.endswith(f) for i in idents if "." in i)):
+                out.append(d.ref)
+                break
+    return out
+
+
+async def graph_expand(context: str, anchor_text: str, max_docs: int = 9) -> dict:
+    """Follow typed links (doc -> cited doc, symbol -> checkpoint) for up to two hops.
+
+    Seeds come from the IDs in Cognee's graph-completion context plus code anchors.
+    Text for every visited node is read back from Cognee, and tombstoned (forgotten)
+    memories are never followed, so forgetting stays verifiable.
+    """
+    t0 = time.perf_counter()
+    reg, tomb = store.registry(), store.tombstones()
+    alive = lambda r: r in reg and r not in tomb  # noqa: E731
+    ctx_refs = extract_refs(context)
+    ctx_rank = sorted(dict.fromkeys(ctx_refs), key=lambda r: -context.count(r))
+    seeds = [r for r in dict.fromkeys(_anchor_refs(anchor_text) + ctx_rank) if alive(r)][:5]
+    visited: list[str] = []
+    edges: list[tuple[str, str]] = []
+    frontier = seeds
+    for _hop in range(3):
+        nxt: list[str] = []
+        for ref in frontier:
+            if ref in visited or len(visited) >= max_docs:
+                continue
+            visited.append(ref)
+            doc = doc_by_ref(ref)
+            for r2 in extract_refs(doc.body if doc else ""):
+                if r2 != ref and alive(r2):
+                    edges.append((ref, r2))
+                    nxt.append(r2)
+        frontier = nxt
+    texts = await asyncio.gather(*(memory.recall_doc_text(r) for r in visited))
+    blocks = [t for t in texts if t]
+    path_edges = [(a, b) for a, b in dict.fromkeys(edges) if a in visited and b in visited]
+    return {
+        "text": "\n\n".join(blocks),
+        "refs": visited,
+        "edges": path_edges,
+        "seeds": seeds,
+        "ms": int((time.perf_counter() - t0) * 1000),
+    }
+
+
 def _datasets(scope: str) -> list[str]:
     return BUILD_DATASETS if scope == "build" else RECALL_DATASETS
 
@@ -142,7 +201,19 @@ async def answer(question: str, mode: str = "graph", scope: str = "repo", code: 
             "ms": rec["ms"],
         })
     corrections_text, facts = ("", [])
+    expansion = None
     if mode == "graph":
+        expansion = await graph_expand(context, f"{question}\n{code}")
+        if expansion["text"]:
+            hops = " · ".join(f"{a}→{b}" for a, b in expansion["edges"][:8]) or "seed docs only"
+            context = f"{context}\n\nLINKED MEMORY (typed graph traversal: {hops}):\n{expansion['text']}"
+        trace.append({
+            "op": "recall",
+            "label": "graph traversal · 2 hops over typed links",
+            "detail": f"seeds {', '.join(expansion['seeds']) or '-'} → {len(expansion['refs'])} memories",
+            "nodes": expansion["refs"],
+            "ms": expansion["ms"],
+        })
         t0 = time.perf_counter()
         corrections_text, facts = _corrections_block()
         trace.append({
@@ -179,6 +250,8 @@ async def answer(question: str, mode: str = "graph", scope: str = "repo", code: 
     graph = {"nodes": [], "edges": [], "highlight": []}
     if mode != "off":
         graph = await memory.subgraph_for(context, [c["id"] for c in citations], node_ids)
+        if expansion and expansion["edges"]:
+            graph["path"] = [{"source": a, "target": b} for a, b in expansion["edges"]]
     superseded = [s for s in (out.get("superseded") or []) if isinstance(s, dict) and s.get("new")]
     return {
         "answer": text or "No answer.",
@@ -194,6 +267,7 @@ async def answer(question: str, mode: str = "graph", scope: str = "repo", code: 
         "confidence": str(out.get("confidence") or "medium"),
         "superseded": superseded if mode == "graph" else [],
         "context_chars": len(context),
+        "context_preview": context[:2400],
     }
 
 
@@ -255,6 +329,12 @@ async def check(inp: str, kind: str, session_id: str) -> dict:
         "op": "recall", "label": "cognee.recall · GRAPH_COMPLETION", "dataset": ", ".join(rec["datasets"]),
         "query": query[:300], "nodes": rec["node_ids"][:16], "detail": f"{rec['entries']} result(s)", "ms": rec["ms"],
     }]
+    exp = await graph_expand(rec["text"], inp)
+    if exp["text"]:
+        rec["text"] = f"{rec['text']}\n\nLINKED MEMORY (typed graph traversal):\n{exp['text']}"
+    trace.append({"op": "recall", "label": "graph traversal · 2 hops over typed links",
+                  "detail": f"seeds {', '.join(exp['seeds']) or '-'} → {len(exp['refs'])} memories",
+                  "nodes": exp["refs"], "ms": exp["ms"]})
     corrections_text, _ = _corrections_block()
     if not rec["text"].strip():
         verdict, summary, evidence = "CLEAR", "No precedent in memory.", []

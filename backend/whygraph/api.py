@@ -14,15 +14,17 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from . import engine, gate, memory, store
 from .corpus import annotations_for, doc_by_ref, list_repo, LANG_BY_SUFFIX, REPOS, safe_repo_path, load_docs
-from .settings import ADMIN_TOKEN, ALLOWED_ORIGINS, DATA_DIR, PROVIDER, VECTOR_TOP_K
+from .settings import ADMIN_TOKEN, ALLOWED_HOSTS, ALLOWED_ORIGINS, DATA_DIR, LLM_CONFIGURED, PROVIDER, REPO_ROOT, VECTOR_TOP_K
 
 log = logging.getLogger("whygraph")
 app = FastAPI(title="WhyGraph", version="1.0.0", docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS + ["testserver"])
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -33,6 +35,9 @@ app.add_middleware(
 
 LOOPBACK = {"127.0.0.1", "::1", "localhost", "testclient"}
 Mode = Literal["off", "vector", "graph"]
+# Default recall arm for API / MCP / CLI clients that do not pick one. It starts as
+# vector-only (cheapest to run); revisit once the three-arm benchmark has real numbers.
+DEFAULT_MODE: Mode = "vector"
 _reseed_task: asyncio.Task | None = None
 _bench_lock = asyncio.Lock()
 
@@ -73,6 +78,15 @@ def trusted(request: Request) -> None:
             raise HTTPException(status_code=401, detail="missing or invalid X-WG-Token")
 
 
+def require_llm() -> None:
+    """Answers need a cloud LLM. WhyGraph never silently falls back to a weaker model."""
+    if not LLM_CONFIGURED:
+        raise HTTPException(
+            status_code=503,
+            detail="No LLM provider configured. Add NOVITA_API_KEY (or OPENAI_API_KEY) to .env and restart the API.",
+        )
+
+
 # ------------------------------------------------------------------ models
 class WhyReq(BaseModel):
     repo: Literal["acme-pay", "whygraph"] = "acme-pay"
@@ -81,14 +95,14 @@ class WhyReq(BaseModel):
     line_end: int | None = Field(default=None, ge=1, le=100_000)
     question: str | None = Field(default=None, max_length=2000)
     session_id: str = Field(default="", max_length=64)
-    mode: Mode = "graph"
+    mode: Mode = DEFAULT_MODE
     memory: bool | None = None  # v1 compatibility: false == mode "off"
 
 
 class AskReq(BaseModel):
     question: str = Field(min_length=2, max_length=2000)
     session_id: str = Field(default="", max_length=64)
-    mode: Mode = "graph"
+    mode: Mode = DEFAULT_MODE
     memory: bool | None = None
     scope: Literal["repo", "build"] = "repo"
 
@@ -124,6 +138,14 @@ class IngestReq(BaseModel):
     source: Literal["checkpoint", "note", "incident", "decision"] = "note"
 
 
+def _rel(path) -> str:
+    """Repo-relative path for display (never leak local usernames)."""
+    try:
+        return str(path.relative_to(REPO_ROOT))
+    except ValueError:
+        return path.name
+
+
 def _mode(mode: str, mem: bool | None) -> str:
     return "off" if mem is False else mode
 
@@ -135,13 +157,14 @@ async def health():
     seeded = store.get_flag("seeded")
     return {
         "ok": True,
+        "llm_configured": LLM_CONFIGURED,
         "provider": {"llm": PROVIDER.label, "embedding": f"{PROVIDER.name}/{PROVIDER.embedding_model}"},
         "model": PROVIDER.label,
         "memory": c,
         "checkpoints": sum(1 for d in load_docs() if d.kind == "checkpoint"),
         "seeded": bool(seeded),
         "seeded_at": (seeded or {}).get("at"),
-        "data_dir": str(DATA_DIR),
+        "data_dir": _rel(DATA_DIR),
         "vector_top_k": VECTOR_TOP_K,
         "reseeding": bool(_reseed_task and not _reseed_task.done()),
     }
@@ -191,7 +214,7 @@ async def repo_file(path: str = Query(min_length=1, max_length=300),
 
 
 # ------------------------------------------------------------------ answers
-@app.post("/api/why")
+@app.post("/api/why", dependencies=[Depends(require_llm)])
 async def why(req: WhyReq):
     try:
         return await engine.why(req.repo, req.file, req.line, req.line_end, req.question,
@@ -200,7 +223,7 @@ async def why(req: WhyReq):
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
-@app.post("/api/ask")
+@app.post("/api/ask", dependencies=[Depends(require_llm)])
 async def ask(req: AskReq):
     res = await engine.answer(req.question, mode=_mode(req.mode, req.memory), scope=req.scope,
                               session_id=req.session_id)
@@ -210,23 +233,23 @@ async def ask(req: AskReq):
     return res
 
 
-@app.post("/api/check")
+@app.post("/api/check", dependencies=[Depends(require_llm)])
 async def check(req: CheckReq):
     return await engine.check(req.input, req.kind, req.session_id)
 
 
-@app.post("/api/plan-check")
+@app.post("/api/plan-check", dependencies=[Depends(require_llm)])
 async def plan_check(req: CheckReq):  # v1 alias
     return await engine.check(req.input, "plan", req.session_id)
 
 
-@app.post("/api/guard")
+@app.post("/api/guard", dependencies=[Depends(require_llm)])
 async def guard(req: CheckReq):  # v1 alias
     return await engine.check(req.input, "diff", req.session_id)
 
 
 # ------------------------------------------------------------------ learning
-@app.post("/api/feedback", dependencies=[Depends(trusted)])
+@app.post("/api/feedback", dependencies=[Depends(trusted), Depends(require_llm)])
 async def feedback(req: FeedbackReq):
     if req.correction:
         res = await engine.correct(req.session_id, req.question, req.answer, req.correction)
@@ -235,12 +258,18 @@ async def feedback(req: FeedbackReq):
     return {"ok": True, "event": event}
 
 
-@app.post("/api/correct", dependencies=[Depends(trusted)])
+@app.post("/api/correct", dependencies=[Depends(trusted), Depends(require_llm)])
 async def correct(req: CorrectReq):
-    return await engine.correct(req.session_id, req.question, req.answer, req.correction)
+    screened = gate.screen(req.correction)
+    if screened["quarantine"]:  # a "correction" that addresses an agent is not a fact
+        item = store.add_quarantine({"title": f"Correction: {req.question[:80]}", "text": screened["text"],
+                                     "reason": "; ".join(screened["reasons"]), "source": "correction"})
+        store.log_event("remember", "QUARANTINED correction", item["reason"])
+        return {"ok": False, "quarantined": True, "item": item, "trace": []}
+    return await engine.correct(req.session_id, req.question, req.answer, screened["text"])
 
 
-@app.post("/api/forget", dependencies=[Depends(trusted)])
+@app.post("/api/forget", dependencies=[Depends(trusted), Depends(require_llm)])
 async def forget(req: ForgetReq):
     if req.ref not in store.registry():
         raise HTTPException(status_code=404, detail=f"{req.ref} is not in memory")
@@ -276,7 +305,7 @@ async def memory_events(limit: int = Query(default=120, ge=1, le=500)):
     return store.events(limit)
 
 
-@app.post("/api/memory/reseed", dependencies=[Depends(trusted)])
+@app.post("/api/memory/reseed", dependencies=[Depends(trusted), Depends(require_llm)])
 async def reseed():
     global _reseed_task
     if _reseed_task and not _reseed_task.done():
@@ -293,7 +322,7 @@ async def checkpoints():
 
 
 # ------------------------------------------------------------------ benchmark
-@app.post("/api/bench/run", dependencies=[Depends(trusted)])
+@app.post("/api/bench/run", dependencies=[Depends(trusted), Depends(require_llm)])
 async def bench_run():
     if _bench_lock.locked():
         raise HTTPException(status_code=409, detail="benchmark already running")
@@ -310,7 +339,7 @@ async def bench_last():
 
 
 # ------------------------------------------------------------------ trust gate
-@app.post("/api/ingest", dependencies=[Depends(trusted)])
+@app.post("/api/ingest", dependencies=[Depends(trusted), Depends(require_llm)])
 async def ingest(req: IngestReq):
     s = gate.screen(req.text)
     if s["quarantine"]:
@@ -329,7 +358,7 @@ async def quarantine_list():
     return {"items": store.quarantine()}
 
 
-@app.post("/api/quarantine/{item_id}/{action}", dependencies=[Depends(trusted)])
+@app.post("/api/quarantine/{item_id}/{action}", dependencies=[Depends(trusted), Depends(require_llm)])
 async def quarantine_action(item_id: str, action: Literal["promote", "reject"]):
     if len(item_id) > 16:
         raise HTTPException(status_code=400, detail="bad id")

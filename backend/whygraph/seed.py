@@ -78,8 +78,11 @@ def main() -> None:
     ap.add_argument("--dataset", action="append", help="only seed these datasets")
     args = ap.parse_args()
     if args.hard:
-        if not DATA_DIR.is_relative_to(REPO_ROOT) or DATA_DIR == REPO_ROOT:
-            sys.exit(f"refusing to delete {DATA_DIR}: not a subdirectory of the repo")
+        protected = {REPO_ROOT, REPO_ROOT / "backend", REPO_ROOT / "frontend", REPO_ROOT / "sample_data", REPO_ROOT / "docs"}
+        if (not DATA_DIR.is_relative_to(REPO_ROOT) or DATA_DIR in protected
+                or any(DATA_DIR == p or p.is_relative_to(DATA_DIR) for p in protected)
+                or not DATA_DIR.name.startswith(".")):
+            sys.exit(f"refusing to delete {DATA_DIR}: --hard only wipes a dedicated hidden data dir such as .memory")
         shutil.rmtree(DATA_DIR, ignore_errors=True)
         DATA_DIR.mkdir(parents=True, exist_ok=True)
         (DATA_DIR / "meta").mkdir(parents=True, exist_ok=True)

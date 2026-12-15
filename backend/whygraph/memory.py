@@ -205,6 +205,28 @@ async def recall_context(query: str, mode: str, datasets: list[str]) -> dict:
     }
 
 
+async def recall_doc_text(ref: str) -> str | None:
+    """Read one remembered document back out of Cognee (never from disk), or None if forgotten."""
+    entry = store.registry().get(ref)
+    if not entry or ref in store.tombstones():
+        return None
+    try:
+        res = await cognee.recall(
+            f"[{ref}] {entry.get('title', '')}",
+            query_type=SearchType.CHUNKS,
+            datasets=[entry["dataset"]],
+            top_k=3,
+            auto_route=False,
+        )
+    except Exception:  # noqa: BLE001
+        return None
+    for e in res or []:
+        t = _entry_text(e)
+        if f"[{ref}]".lower() in t.lower():
+            return t
+    return None
+
+
 # ------------------------------------------------------------------ improve / forget
 async def improve(dataset: str, session_ids: list[str] | None = None) -> int:
     t0 = time.perf_counter()
