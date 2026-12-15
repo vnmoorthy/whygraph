@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01M9Y190N94JWVHMD79SZBDS0C",
+  "session_id": "6033f2e6-517e-4dee-97ef-49bceac4ecd2",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-15T23:40:51.279335Z",
+  "branch": "decision",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "backend/whygraph/api.py",
+    "bench/results/run-1.json",
+    "docs/decisions/0001-graph-recall-over-vector.md"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-5",
+  "turn_id": "c6bf7315d7ce",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 28,
+    "cache_creation_tokens": 47334,
+    "cache_read_tokens": 754692,
+    "output_tokens": 10464,
+    "api_call_count": 14
+  },
+  "session_token_usage": {
+    "input_tokens": 28,
+    "cache_creation_tokens": 47334,
+    "cache_read_tokens": 754692,
+    "output_tokens": 10464,
+    "api_call_count": 14
+  },
+  "redaction": {
+    "replacements": 2,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 2,
+      "key_context": 0,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  }
+}

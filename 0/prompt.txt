@@ -1,0 +1,59 @@
+You are a senior engineer on WhyGraph (this repository; you are working in a dedicated git worktree on branch `decision`): a memory layer for AI-written code built on Cognee (graph memory) and Entire (agent checkpoints). Entire tracks this session: your prompts, reasoning and commits become a checkpoint that hackathon judges will open with `entire checkpoint explain`. So think out loud about the trade-offs, and be rigorous and honest.
+
+## The open decision
+`backend/whygraph/api.py` sets `DEFAULT_MODE: Mode = "vector"`, with a comment saying it starts as vector-only (cheapest) and should be revisited once the three-arm benchmark has real numbers. This is the arm that API, MCP and CLI clients get when they do not choose one. The arms are implemented in `backend/whygraph/engine.py`:
+- `off`: no memory.
+- `vector`: Cognee CHUNKS recall, k=5.
+- `graph`: Cognee GRAPH_COMPLETION plus a supersession closure.
+
+All three arms use the same LLM (whatever /api/health reports; an OpenAI-compatible endpoint) and the same synthesis prompt. The gold answers live in `bench/questions.yaml` and are read only by the scorer.
+
+## Task
+1. Check that the API is up: `curl -s http://127.0.0.1:8787/api/health`. Memory must be seeded: `"seeded": true` and `"reseeding": false`. If it is not, poll every 20 s for up to 10 minutes.
+2. Run the benchmark for real: `curl -s --max-time 1500 -X POST http://127.0.0.1:8787/api/bench/run`. Save the JSON response to `bench/results/run-1.json` (create the directory).
+3. Analyze the per-question results for each arm. Focus on the multi-hop questions (type contains "hop"), the stale question, the dead-end question and the abstain question. Quote what the vector and graph arms actually answered wherever they differ.
+4. Decide the default arm from the measured numbers only. If graph beats vector on the multi-hop questions, switch `DEFAULT_MODE` to `"graph"` and update the comment to cite the measured numbers and the decision record. If it does not, keep `"vector"` and explain why. Never fake a result.
+5. Write the decision record `docs/decisions/0001-graph-recall-over-vector.md` as an ADR. If the file already exists with `{{placeholders}}`, fill in real values. If vector won, use `docs/decisions/0001-recall-arm-decision.md` instead. Start it with this YAML front matter:
+   ---
+   id: ADR-WG-001
+   title: "<decision title>"
+   kind: build
+   dataset: build
+   provenance: real
+   date: "2026-12-15"
+   decision: true
+   tried: "<one sentence>"
+   learned: "<one sentence including the measured numbers>"
+   changed: "<one sentence>"
+   ---
+   Body sections: Context, Options, Measurements (a table per arm: hits/n, multi-hop hits, median ms), Decision, Consequences.
+6. Run the backend tests from this worktree: `cd backend && /Users/moorthy/Downloads/Projects/Devnotate/.venv/bin/python -m pytest -q` (the shared virtualenv lives in the main checkout).
+7. Commit ONLY `backend/whygraph/api.py`, `docs/decisions/` and `bench/results/`. The commit body must say what was tried, what was learned (with numbers) and what changed.
+8. Close the loop so the app can explain its own development:
+   a. Get the checkpoint ID linked to your commit with `git log -1 --format=%B` (look for the `Entire-Checkpoint:` trailer) or `entire checkpoint list`.
+   b. Run `entire checkpoint explain <id>` (default view, NOT --full) and read the output.
+   c. Write `sample_data/memory/checkpoints_real/checkpoint_<id>.md`.
+      - YAML front matter: id: <id>, title: "Decision: <...>", kind: checkpoint, dataset: checkpoints_real, provenance: real, date, decision: true, tried, learned, changed, intent.
+      - Body: a faithful excerpt of the explain output covering the intent, a summary of the prompts, the files touched and the reasoning. The first body line must contain the checkpoint ID.
+      - NO personal data: no emails, usernames or absolute paths. Use repo-relative paths.
+   d. Do NOT reseed or call the API for this step: the running API serves the main checkout, and the orchestrator merges this branch and ingests the excerpt afterwards.
+   e. Commit `sample_data/memory/checkpoints_real/` with a message explaining that the decision checkpoint is now part of WhyGraph's own memory.
+9. Reply with the checkpoint ID(s) of both commits and the measured numbers.
+
+Rules:
+- Never print or commit secrets, and never read `.env`.
+- Do not touch `frontend/`, `README.md` or `deck/`.
+- Do not push or add remotes.
+- Keep commits small, and write messages that explain the reasoning.
+
+- Work only inside this worktree. Never modify files in any other directory.
+
+---
+
+<task-notification>
+<task-id>bv683nxve</task-id>
+<tool-use-id>toolu_01LeZACypuaqpMdPr1Bzz5Ni</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-moorthy-Downloads-Projects-Devnotate-decision/6033f2e6-517e-4dee-97ef-49bceac4ecd2/tasks/bv683nxve.output</output-file>
+<status>completed</status>
+<summary>Background command "Run the three-arm benchmark and save results" completed (exit code 0)</summary>
+</task-notification>
