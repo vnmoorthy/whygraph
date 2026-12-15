@@ -142,6 +142,14 @@ Four Cognee verbs carry the product: `remember`, `recall`, `improve` and `forget
 | **MCP tools** | `check_plan`, `why_guard`, `why` for Claude Code, Cursor and other MCP clients. Read-only. | `recall` (through the API) | `mcp_server.py` |
 | **Build story** | WhyGraph explains its own design from its real Entire checkpoints and decision records | `recall` (build datasets) | `scope: build`, `GET /api/checkpoints` |
 
+### Blast radius from Entire Graph
+
+Every *Why?* answer also runs [`entire graph impact`](https://github.com/entireio/entire-graph) on the enclosing function (the Entire CLI's code-intelligence plugin), concurrently with Cognee recall. **Cognee answers why a line exists; Entire Graph answers what breaks if you change it**: callers, callees, type consumers and co-change coupling, each with `file:line`. The result appears in the Memory Trace (`entire graph impact (Entire Graph code map)`), is passed to the answer as context, and is attached to Fence Guard verdicts for diffs. `GET /api/impact?symbol=retryCharge` exposes it directly.
+
+```bash
+entire plugin install graph   # once per machine (Entire CLI >= 0.10)
+```
+
 ## The multi-hop chain
 
 The sample corpus (`sample_data/`, entirely fictional) is built around one chain that no single document contains:
@@ -452,7 +460,7 @@ An agent-memory system is a new attack surface: whatever it remembers, it later 
 | **Verifiable forget** | `cognee.forget` by data id, a tombstone so re-seeding skips it, then graph, vector and natural-language probes. `verified_gone` is true only if every probe has zero hits. | `engine.forget` |
 | **No secrets in git** | `.env` is gitignored, `.env.example` has no values, errors never echo stack traces. | `.gitignore`, `api.py` |
 
-**Snyk results:** npm audit: 0 vulnerabilities (prod + dev); Snyk Open Source + Snyk Code run in CI via .github/workflows/snyk.yml
+**Snyk results:** Snyk Code (SAST): 1 HIGH found (hardcoded placeholder credential in backend/whygraph/llm.py), fixed, rescanned: 0 issues. Snyk Open Source: 155 dependencies tested, 0 vulnerable paths. Both also run in CI (.github/workflows/snyk.yml)
 
 Found a vulnerability? Please follow [SECURITY.md](SECURITY.md) and do not open a public issue.
 

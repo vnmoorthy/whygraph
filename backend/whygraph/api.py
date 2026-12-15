@@ -319,6 +319,14 @@ async def reseed():
     return {"ok": True, "started": True}
 
 
+@app.get("/api/impact")
+async def code_impact(symbol: str = Query(min_length=1, max_length=80, pattern=r"^[A-Za-z_][A-Za-z0-9_.$]*$")):
+    """Blast radius of a symbol from Entire Graph (callers, callees, types, co-change)."""
+    from . import codegraph
+
+    return await codegraph.impact(symbol)
+
+
 @app.get("/api/checkpoints")
 async def checkpoints():
     return {"checkpoints": engine.checkpoints()}

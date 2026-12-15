@@ -20,7 +20,7 @@ from typing import Any
 
 import yaml
 
-from . import memory, store
+from . import codegraph, memory, store
 from .corpus import (
     BUILD_DATASETS,
     load_docs,
@@ -178,7 +178,7 @@ def _datasets(scope: str) -> list[str]:
 
 
 async def answer(question: str, mode: str = "graph", scope: str = "repo", code: str = "",
-                 session_id: str = "", recall_query: str | None = None) -> dict:
+                 session_id: str = "", recall_query: str | None = None, extra=None) -> dict:
     t_start = time.perf_counter()
     trace: list[dict] = [
         {"op": "route", "label": f"mode={mode} · scope={scope}", "detail": f"session {session_id[:8] or '-'}", "ms": 0}
@@ -229,9 +229,14 @@ async def answer(question: str, mode: str = "graph", scope: str = "repo", code: 
             "mode": mode, "memory": mode != "off", "session_id": session_id, "empty": True,
             "latency_ms": int((time.perf_counter() - t_start) * 1000), "confidence": "low", "superseded": [],
         }
+    extra_res = await extra if extra is not None else None
+    if extra_res and extra_res.get("trace"):
+        trace.append(extra_res["trace"])
     user = f"QUESTION: {question}\n"
     if code:
         user += f"\nCODE:\n{code}\n"
+    if extra_res and extra_res.get("text"):
+        user += f"\n{extra_res['text']}\n"
     user += f"\nMEMORY CONTEXT ({mode}):\n<<<\n{context if mode != 'off' else OFF_CONTEXT}\n>>>\n"
     if corrections_text:
         user += f"\n{corrections_text}\n"
@@ -268,6 +273,7 @@ async def answer(question: str, mode: str = "graph", scope: str = "repo", code: 
         "superseded": superseded if mode == "graph" else [],
         "context_chars": len(context),
         "context_preview": context[:2400],
+        "impact": (extra_res or {}).get("impact"),
     }
 
 
@@ -286,12 +292,25 @@ async def why(repo: str, file: str, line: int, line_end: int | None, question: s
         "What decision, incident, review or checkpoint explains it, what was tried before, and who must sign off on changing it?"
     )
     recall_query = f"{q} Symbol: {sym.name if sym else ''}. File: {file}. Code: {lines[line - 1].strip()}"
+    extra = asyncio.ensure_future(_impact_context(sym.name)) if sym else None
     res = await answer(q, mode=mode, scope="repo", code=f"{where}\n{snippet}", session_id=session_id,
-                       recall_query=recall_query)
+                       recall_query=recall_query, extra=extra)
     res["question"] = q
     res["location"] = {"repo": repo, "file": file, "line": line, "line_end": end, "symbol": sym.name if sym else None}
     store.log_event("recall", f"why {where} [{mode}]", f"{len(res['citations'])} citation(s), {res['latency_ms']} ms")
     return res
+
+
+async def _impact_context(symbol: str) -> dict:
+    """Entire Graph blast radius for a symbol, shaped as extra synthesis context + a trace step."""
+    imp = await codegraph.impact(symbol)
+    if not imp.get("available"):
+        return {"impact": imp, "text": "", "trace": {"op": "route", "label": "entire graph impact", "detail": f"unavailable: {imp.get('reason')}", "ms": imp.get("ms", 0)}}
+    detail = (f"{imp['symbol']} @ {imp['location']} · {len(imp['callers'])} caller(s) · "
+              f"{len(imp['callees'])} callee(s) · {len(imp['types'])} type(s)")
+    return {"impact": imp, "text": codegraph.summarize(imp),
+            "trace": {"op": "route", "label": "entire graph impact (Entire Graph code map)", "detail": detail,
+                      "nodes": [c["name"] for c in imp["callers"] + imp["callees"]][:12], "ms": imp["ms"]}}
 
 
 # ------------------------------------------------------------------ Dead-End Radar
@@ -317,6 +336,7 @@ def _diff_summary(diff: str) -> tuple[str, list[str], list[str]]:
 async def check(inp: str, kind: str, session_id: str) -> dict:
     t_start = time.perf_counter()
     removed: list[str] = []
+    files: list[str] = []
     if kind == "diff":
         summary, files, removed = _diff_summary(inp)
         proposal = f"A coding agent proposes this code change. {summary}"
@@ -329,6 +349,18 @@ async def check(inp: str, kind: str, session_id: str) -> dict:
         "op": "recall", "label": "cognee.recall · GRAPH_COMPLETION", "dataset": ", ".join(rec["datasets"]),
         "query": query[:300], "nodes": rec["node_ids"][:16], "detail": f"{rec['entries']} result(s)", "ms": rec["ms"],
     }]
+    imp_task = None
+    if kind == "diff":
+        m = re.search(r"^@@ -(\d+)", inp, flags=re.M)
+        for f in files if kind == "diff" else []:
+            try:
+                src = safe_repo_path("acme-pay", f.removeprefix("b/").removeprefix("a/")).read_text(encoding="utf-8")
+            except ValueError:
+                continue
+            sym = enclosing_symbol(src, int(m.group(1)) if m else 1)
+            if sym:
+                imp_task = asyncio.ensure_future(_impact_context(sym.name))
+                break
     exp = await graph_expand(rec["text"], inp)
     if exp["text"]:
         rec["text"] = f"{rec['text']}\n\nLINKED MEMORY (typed graph traversal):\n{exp['text']}"
@@ -378,9 +410,15 @@ async def check(inp: str, kind: str, session_id: str) -> dict:
         if not evidence:
             verdict, summary = "CLEAR", summary or "No precedent in memory."
     graph = await memory.subgraph_for(rec["text"], [e["source"] for e in evidence], rec["node_ids"])
+    impact = None
+    if imp_task is not None:
+        ic = await imp_task
+        impact = ic.get("impact")
+        trace.append(ic["trace"])
     store.log_event("recall", f"check ({kind}) -> {verdict}", proposal[:200])
     return {
         "verdict": verdict, "summary": summary, "evidence": evidence, "graph": graph, "trace": trace,
+        "impact": impact,
         "latency_ms": int((time.perf_counter() - t_start) * 1000),
     }
 

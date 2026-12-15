@@ -15,16 +15,21 @@ from openai import AsyncOpenAI
 
 from .settings import PROVIDER
 
-_client = AsyncOpenAI(
-    base_url=PROVIDER.base_url,
-    api_key=PROVIDER.api_key or "missing-key",
-    timeout=90.0,
-    max_retries=1,
-)
-
-
 class LLMError(RuntimeError):
     pass
+
+
+_client: AsyncOpenAI | None = None
+
+
+def _get_client() -> AsyncOpenAI:
+    """Create the client lazily, only when a real key is configured (no placeholder credentials)."""
+    global _client
+    if _client is None:
+        if not PROVIDER.api_key:
+            raise LLMError("No LLM provider configured: set NOVITA_API_KEY or OPENAI_API_KEY in .env")
+        _client = AsyncOpenAI(base_url=PROVIDER.base_url, api_key=PROVIDER.api_key, timeout=90.0, max_retries=1)
+    return _client
 
 
 def _parse_json(text: str) -> dict:
@@ -49,7 +54,7 @@ async def chat_json(system: str, user: str, max_tokens: int = 900) -> tuple[dict
     messages = [{"role": "system", "content": system}, {"role": "user", "content": user}]
     try:
         try:
-            resp = await _client.chat.completions.create(
+            resp = await _get_client().chat.completions.create(
                 model=PROVIDER.chat_model,
                 messages=messages,
                 temperature=0,
@@ -59,9 +64,11 @@ async def chat_json(system: str, user: str, max_tokens: int = 900) -> tuple[dict
         except Exception as exc:  # noqa: BLE001 - some models reject response_format
             if "response_format" not in str(exc) and "json" not in str(exc).lower():
                 raise
-            resp = await _client.chat.completions.create(
+            resp = await _get_client().chat.completions.create(
                 model=PROVIDER.chat_model, messages=messages, temperature=0, max_tokens=max_tokens
             )
+    except LLMError:
+        raise
     except Exception as exc:  # noqa: BLE001
         raise LLMError(f"LLM call to {PROVIDER.label} failed: {type(exc).__name__}") from exc
     content = resp.choices[0].message.content or ""

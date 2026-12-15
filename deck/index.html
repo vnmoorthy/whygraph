@@ -787,7 +787,7 @@ html:not(.motion) .ck.bad{transform:translate(230px,218px) rotate(-3deg)}
   <div class="tiles">
     <div class="tile wide snyk glass rv" style="--d:.5s;--c:#34d399">
       <div class="top"><span class="ix"><svg class="ico"><use href="#i-scan"/></svg></span></div>
-      <div><h5>Snyk scan of WhyGraph itself</h5><div class="score">npm audit: 0 vulnerabilities (prod + dev); Snyk Open Source + Snyk Code run in CI via .github/workflows/snyk.yml</div></div>
+      <div><h5>Snyk scan of WhyGraph itself</h5><div class="score">Snyk Code (SAST): 1 HIGH found (hardcoded placeholder credential in backend/whygraph/llm.py), fixed, rescanned: 0 issues. Snyk Open Source: 155 dependencies tested, 0 vulnerable paths. Both also run in CI (.github/workflows/snyk.yml)</div></div>
     </div>
     <div class="tile glass rv" style="--d:.65s;--c:#a78bfa">
       <div class="top"><span class="ix"><svg class="ico"><use href="#i-plug"/></svg></span><h5>Read-only MCP envelope</h5></div>
@@ -810,7 +810,7 @@ html:not(.motion) .ck.bad{transform:translate(230px,218px) rotate(-3deg)}
       <p>Writes are refused unless they come from <code>127.0.0.1</code> or <code>::1</code>.</p>
     </div>
   </div>
-  <aside class="notes">If agents obey this memory, it has to be trustworthy. Snyk scans WhyGraph itself: npm audit: 0 vulnerabilities (prod + dev); Snyk Open Source + Snyk Code run in CI via .github/workflows/snyk.yml. The trust gate quarantines a poisoned checkpoint that tells agents to remove safety code. MCP is read-only. Forget is verified by three probes. Everything stays local, behind a loopback-only API.</aside>
+  <aside class="notes">If agents obey this memory, it has to be trustworthy. Snyk scans WhyGraph itself: Snyk Code (SAST): 1 HIGH found (hardcoded placeholder credential in backend/whygraph/llm.py), fixed, rescanned: 0 issues. Snyk Open Source: 155 dependencies tested, 0 vulnerable paths. Both also run in CI (.github/workflows/snyk.yml). The trust gate quarantines a poisoned checkpoint that tells agents to remove safety code. MCP is read-only. Forget is verified by three probes. Everything stays local, behind a loopback-only API.</aside>
 </section>
 
 <!-- ============================== 10 · CLOSE ============================== -->

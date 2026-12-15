@@ -109,6 +109,6 @@ WhyGraph is built to run **on a developer's own machine**:
 
 ## Scan results
 
-npm audit: 0 vulnerabilities (prod + dev); Snyk Open Source + Snyk Code run in CI via .github/workflows/snyk.yml
+Snyk Code (SAST): 1 HIGH found (hardcoded placeholder credential in backend/whygraph/llm.py), fixed, rescanned: 0 issues. Snyk Open Source: 155 dependencies tested, 0 vulnerable paths. Both also run in CI (.github/workflows/snyk.yml)
 
 Reproduce locally with `make scan` (needs the Snyk CLI and `snyk auth`).
