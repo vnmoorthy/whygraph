@@ -1,0 +1,112 @@
+name: Snyk
+
+# Snyk Open Source (npm + Python) and Snyk Code (SAST), uploaded to GitHub code
+# scanning as SARIF. Runs only when the repository has a SNYK_TOKEN secret, so
+# forks and fresh clones stay green without one.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  token-check:
+    name: Check for SNYK_TOKEN
+    runs-on: ubuntu-latest
+    outputs:
+      enabled: ${{ steps.check.outputs.enabled }}
+    steps:
+      - id: check
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        run: |
+          if [ -n "$SNYK_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "SNYK_TOKEN is not set: skipping Snyk scans."
+          fi
+
+  snyk:
+    name: Snyk Open Source + Snyk Code
+    needs: token-check
+    if: needs.token-check.outputs.enabled == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write # upload SARIF to code scanning
+      actions: read # needed by upload-sarif on private repositories
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install the Snyk CLI
+        run: npm install --global snyk@1
+
+      - name: Resolve backend dependencies for Snyk
+        run: |
+          uv venv .venv --python 3.12
+          uv pip install --python .venv/bin/python -r backend/pyproject.toml
+          # Snyk's pip plugin inspects the environment through this interpreter.
+          uv pip install --python .venv/bin/python pip setuptools
+          uv pip freeze --python .venv/bin/python --exclude-editable > snyk-requirements.txt
+
+      # Findings should not fail the build here: they are published to code
+      # scanning instead, where they can be triaged.
+      - name: Snyk Open Source (frontend, npm)
+        continue-on-error: true
+        working-directory: frontend
+        run: snyk test --sarif-file-output=../snyk-npm.sarif
+
+      - name: Snyk Open Source (backend, Python)
+        continue-on-error: true
+        run: >
+          snyk test
+          --file=snyk-requirements.txt
+          --package-manager=pip
+          --command=.venv/bin/python
+          --project-name=whygraph-backend
+          --sarif-file-output=snyk-python.sarif
+
+      - name: Snyk Code (SAST)
+        continue-on-error: true
+        run: snyk code test --sarif-file-output=snyk-code.sarif
+
+      - name: Upload SARIF (npm)
+        if: always() && hashFiles('snyk-npm.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: snyk-npm.sarif
+          category: snyk-open-source-npm
+
+      - name: Upload SARIF (Python)
+        if: always() && hashFiles('snyk-python.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: snyk-python.sarif
+          category: snyk-open-source-python
+
+      - name: Upload SARIF (Snyk Code)
+        if: always() && hashFiles('snyk-code.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: snyk-code.sarif
+          category: snyk-code

@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Least privilege: CI only needs to read the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (uv sync + pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies (project + dev group)
+        run: uv sync
+
+      - name: Run tests
+        env:
+          # No provider key in CI: the API runs with llm_configured=false.
+          TELEMETRY_DISABLED: "1"
+          WG_DATA_DIR: ${{ runner.temp }}/whygraph-memory
+        run: |
+          set +e
+          uv run pytest -q
+          status=$?
+          if [ "$status" -eq 5 ]; then
+            echo "pytest collected no tests"
+            exit 0
+          fi
+          exit "$status"
+
+  frontend:
+    name: Frontend (npm ci + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check and build
+        run: npm run build

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="t">
+  <title id="t">WhyGraph</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#15122a"/><stop offset="1" stop-color="#07070b"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset=".5" stop-color="#7c5cff" stop-opacity=".35"/><stop offset="1" stop-color="#22d3ee"/></linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(256 290) scale(210)">
+      <stop offset="0" stop-color="#7c5cff" stop-opacity=".55"/><stop offset="1" stop-color="#7c5cff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mA" gradientUnits="userSpaceOnUse" x1="27" y1="25" x2="50" y2="53"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="mB" gradientUnits="userSpaceOnUse" x1="73" y1="25" x2="50" y2="53"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="mC" gradientUnits="userSpaceOnUse" x1="50" y1="53" x2="50" y2="80"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fbbf24"/></linearGradient>
+    <filter id="blur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#bg)"/>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#glow)"/>
+  <rect x="9.5" y="9.5" width="493" height="493" rx="110.5" fill="none" stroke="url(#rim)" stroke-width="3" stroke-opacity=".8"/>
+  <g transform="translate(56 50) scale(4)">
+    <circle cx="50" cy="53" r="19" fill="#7c5cff" opacity=".7" filter="url(#blur)"/>
+    <g fill="none" stroke-linecap="round" stroke-width="7"><path d="M27 25 L50 53" stroke="url(#mA)"/><path d="M73 25 L50 53" stroke="url(#mB)"/><path d="M50 53 L50 80" stroke="url(#mC)"/></g>
+    <circle cx="27" cy="25" r="9" fill="#a78bfa"/><circle cx="73" cy="25" r="9" fill="#22d3ee"/>
+    <circle cx="50" cy="80" r="8" fill="#fbbf24"/><circle cx="50" cy="53" r="10.5" fill="#fff"/>
+  </g>
+</svg>
