@@ -1,0 +1,34 @@
+# --- secrets: never commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- python ---
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- local memory stores (sample data is re-ingested by `make seed`) ---
+.memory/
+**/.memory/
+.cognee_system/
+.data_storage/
+**/.cognee_system/
+**/.data_storage/
+
+# --- node ---
+node_modules/
+dist/
+.vite/
+coverage/
+
+# --- os / editors ---
+.DS_Store
+.idea/
+.vscode/
+*.log
