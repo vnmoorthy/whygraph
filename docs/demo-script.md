@@ -8,7 +8,7 @@ Two versions: a **3-minute stage demo** and a **10-minute judging-table demo**. 
 - [ ] `make seed` has finished. Node and edge counts in the footer are non-zero.
 - [ ] `make bench` has run once today, so the Benchmark tab loads instantly from `GET /api/bench/last`. Don't run the benchmark live: it makes 3 x n LLM calls.
 - [ ] `make dev` is running. The browser is at http://localhost:5173 with zoom at 125% and other tabs closed.
-- [ ] A terminal is open at the repo root with `entire checkpoint explain {{CHECKPOINT_ID}}` typed and not yet run.
+- [ ] A terminal is open at the repo root with `entire checkpoint explain 01M9Y190N94JWVHMD79SZBDS0C` typed and not yet run.
 - [ ] (10-minute version) Claude Code is open with the MCP server registered (`claude mcp list` shows `whygraph`).
 - [ ] (10-minute version) The forget beat is destructive. Do it last. Restore afterwards with `make reseed`.
 - [ ] Fallback: if the provider is slow, keep talking over the progress indicator. If it fails, show the README benchmark table and the Memory Trace of an earlier answer.
@@ -24,8 +24,8 @@ Two versions: a **3-minute stage demo** and a **10-minute judging-table demo**. 
 | 0:45 | **Vector** | Switch to **Vector**. Click line 42 again. | "Now classic RAG over the same documents: five most similar chunks. Watch what it does with the sign-off question. The incident and the decision never mention this function, and ten other docs talk about retries and on-call." Read out what it actually says. |
 | 1:15 | **Graph** | Switch to **Graph**. Click line 42. Hover the citation chips, then the highlighted path. | "Graph recall follows the links: line 42 is in `retryCharge`. Checkpoint cp-5a10 ties it to ADR-007. ADR-007 cites the Black Friday incident, INC-214. INC-214 says changes need the Ledger on-call. Every claim is cited, and citations that weren't in recalled memory get dropped." |
 | 1:50 | **Fence Guard** | Open **Fence Guard**. Press **Simulate agent edit** (a diff that deletes the loop). | "This is what an agent sees over MCP before it edits. **STOP**: checkpoint cp-7f3e already removed this loop, a brownout replay double-charged, and it was reverted. That failure never reached git. Only the Entire transcript remembered it." |
-| 2:20 | **Proof** | Open the **Benchmark** tab. | "Ten gold questions, three arms, same model and prompt, scored deterministically. Off: {{OFF_HITS}}. Vector: {{VECTOR_HITS}}. Graph: {{GRAPH_HITS}} of {{N}}. On the multi-hop questions, vector gets {{MH_VECTOR}} of {{MH_TOTAL}} and graph gets {{MH_GRAPH}}. Small n, our own corpus, and we say so on screen." |
-| 2:45 | **Close** | Open **Build story**, then the decision checkpoint's Tried / Learned / Changed panel. | "We built WhyGraph with Entire, and it remembers its own decisions: graph recall was chosen after measuring, in checkpoint {{CHECKPOINT_ID}}. git blame tells you who. WhyGraph tells you why." |
+| 2:20 | **Proof** | Open the **Benchmark** tab. | "Ten gold questions, three arms, same model and prompt, scored deterministically. Off: 2. Vector: 6. Graph: 9 of 10. On the multi-hop questions, vector gets 1 of 4 and graph gets 4. Small n, our own corpus, and we say so on screen." |
+| 2:45 | **Close** | Open **Build story**, then the decision checkpoint's Tried / Learned / Changed panel. | "We built WhyGraph with Entire, and it remembers its own decisions: graph recall was chosen after measuring, in checkpoint 01M9Y190N94JWVHMD79SZBDS0C. git blame tells you who. WhyGraph tells you why." |
 
 ---
 
@@ -67,9 +67,9 @@ Run the 3-minute version first (about 4 minutes at table pace), then continue.
 - Say: "Three read-only tools. An agent can consult team memory, never rewrite it."
 
 ### 7. Built with Entire (8:45 to 9:20)
-- Run `entire checkpoint explain {{CHECKPOINT_ID}}` in the terminal.
+- Run `entire checkpoint explain 01M9Y190N94JWVHMD79SZBDS0C` in the terminal.
 - Then in WhyGraph, switch the repo tab to **whygraph (this app)** and ask with build scope: *"Why does WhyGraph use graph recall instead of vector-only search?"*
-- Expected: an answer citing ADR-WG-001 and checkpoint {{CHECKPOINT_ID}}, with the amber **REAL · Entire** badge.
+- Expected: an answer citing ADR-WG-001 and checkpoint 01M9Y190N94JWVHMD79SZBDS0C, with the amber **REAL · Entire** badge.
 - Say: "The orchestration transcript isn't public because it has personal data in it. The checkpoints you can inspect come from clean, tracked sessions."
 
 ### 8. Verifiable forget (9:20 to 10:00)

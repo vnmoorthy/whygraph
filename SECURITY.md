@@ -109,6 +109,6 @@ WhyGraph is built to run **on a developer's own machine**:
 
 ## Scan results
 
-{{SNYK_SUMMARY}}
+npm audit: 0 vulnerabilities (prod + dev); Snyk Open Source + Snyk Code run in CI via .github/workflows/snyk.yml
 
 Reproduce locally with `make scan` (needs the Snyk CLI and `snyk auth`).

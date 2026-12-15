@@ -166,11 +166,11 @@ Every arm uses the **same model, the same system prompt and the same question**.
 
 | Arm | Memory context given to the model | Hits | Multi-hop hits |
 |---|---|:---:|:---:|
-| **Off** | None. The model sees only the question (and code, for `/why`). | {{OFF_HITS}} / {{N}} | – |
-| **Vector** | `cognee.recall` with `SearchType.CHUNKS`, k = 5 (fixed before the first run) | {{VECTOR_HITS}} / {{N}} | {{MH_VECTOR}} / {{MH_TOTAL}} |
-| **Graph** | `cognee.recall` with `SearchType.GRAPH_COMPLETION`, `top_k = 12`, plus the supersession closure | **{{GRAPH_HITS}} / {{N}}** | **{{MH_GRAPH}} / {{MH_TOTAL}}** |
+| **Off** | None. The model sees only the question (and code, for `/why`). | 2 / 10 | – |
+| **Vector** | `cognee.recall` with `SearchType.CHUNKS`, k = 5 (fixed before the first run) | 6 / 10 | 1 / 4 |
+| **Graph** | `cognee.recall` with `SearchType.GRAPH_COMPLETION`, `top_k = 12`, plus the supersession closure | **9 / 10** | **4 / 4** |
 
-<sub>n = {{N}} questions · fictional sample data · run on {{BENCH_DATE}} with {{MODEL}} · reproduce with <code>make bench</code>. Raw results, answers and per-arm median latency are in <code>.memory/meta/bench_last.json</code> and the Benchmark tab.</sub>
+<sub>n = 10 questions · fictional sample data · run on 2026-12-15 with openai/gpt-4.1-mini · reproduce with <code>make bench</code>. Raw results, answers and per-arm median latency are in <code>.memory/meta/bench_last.json</code> and the Benchmark tab.</sub>
 
 <details>
 <summary><b>The ten questions</b> (gold answers live in <code>bench/questions.yaml</code>, which is never ingested)</summary>
@@ -257,7 +257,7 @@ There is **no local-model fallback**, on purpose: WhyGraph never silently answer
 | Provider | How to select | Chat model (default) | Embeddings (default) |
 |---|---|---|---|
 | **Novita AI** (default) | `NOVITA_API_KEY=...` | `deepseek/deepseek-v3.2` (`NOVITA_MODEL`) | `baai/bge-m3`, 1024 dims, via `https://api.novita.ai/openai/v1` |
-| OpenAI | `OPENAI_API_KEY=...` | `gpt-4o-mini` (`OPENAI_MODEL`) | `text-embedding-3-small`, 1536 dims |
+| OpenAI | `OPENAI_API_KEY=...` | `gpt-4.1-mini` (`OPENAI_MODEL`) | `text-embedding-3-small`, 1536 dims |
 
 > **Changing the embedding model changes vector dimensions.** Re-seed with `make reseed` (which runs `--hard`) after switching providers, or point `WG_DATA_DIR` at a fresh directory.
 
@@ -292,7 +292,7 @@ The full beat-by-beat script is in [**docs/demo-script.md**](docs/demo-script.md
 
 **3 minutes (stage).** The hook: `git blame` on line 42 shows who wrote it, not why. Click line 42 with memory **Off**: the model guesses. Switch to **Vector**: confident, wrong sign-off group. Switch to **Graph**: Ledger on-call, cited `[cp-5a10] [ADR-007] [INC-214]`, and the path lights up. Press **Simulate agent edit**: **STOP**, because `cp-7f3e` already tried it and was reverted. End on the benchmark table and the decision checkpoint WhyGraph recorded about itself.
 
-**10 minutes (judging table).** Everything above, plus: a correction that supersedes ADR-007 and changes the next answer, a poisoned checkpoint that lands in quarantine, a verifiable forget of `cp-c4d1` with three probes at zero hits, a kill-and-restart of the API to show memory survives, Claude Code calling `check_plan` over MCP, and `entire checkpoint explain {{CHECKPOINT_ID}}` in a terminal.
+**10 minutes (judging table).** Everything above, plus: a correction that supersedes ADR-007 and changes the next answer, a poisoned checkpoint that lands in quarantine, a verifiable forget of `cp-c4d1` with three probes at zero hits, a kill-and-restart of the API to show memory survives, Claude Code calling `check_plan` over MCP, and `entire checkpoint explain 01M9Y190N94JWVHMD79SZBDS0C` in a terminal.
 
 ## MCP: let your coding agent ask first
 
@@ -301,7 +301,7 @@ The full beat-by-beat script is in [**docs/demo-script.md**](docs/demo-script.md
 **Claude Code** (run from the repo root):
 
 ```bash
-claude mcp add whygraph -- uv run --project backend python -m whygraph.mcp_server
+claude mcp add whygraph -- "$PWD/.venv/bin/python" "$PWD/backend/whygraph/mcp_server.py"
 ```
 
 <details>
@@ -422,7 +422,7 @@ The most important design choice, graph recall over vector-only recall, was made
 - **Changed:** the multi-hop paths (Graph mode, Dead-End Radar and Fence Guard) use graph completion plus a supersession closure for corrections. Vector-only recall stays available as a comparison arm. See [ADR-WG-001](docs/decisions/0001-graph-recall-over-vector.md).
 
 ```bash
-entire checkpoint explain {{CHECKPOINT_ID}}
+entire checkpoint explain 01M9Y190N94JWVHMD79SZBDS0C
 ```
 
 ### WhyGraph answers questions about its own development
@@ -430,7 +430,7 @@ entire checkpoint explain {{CHECKPOINT_ID}}
 The same memory that explains `acme-pay` explains WhyGraph. Excerpts of WhyGraph's real checkpoints (`sample_data/memory/checkpoints_real/`, `provenance: real`) and its decision records (`docs/decisions/`, dataset `build`) are ingested like any other source.
 
 - `POST /api/ask` with `"scope": "build"` recalls only `checkpoints_real`, `build` and `corrections`.
-- The UI's **Build story** tab lists checkpoints with a **Tried / Learned / Changed** panel and a copy button for `entire checkpoint explain <id>`.
+- The UI's **Build story** tab lists checkpoints with a **Tried / Learned / Changed** panel and a copy button for `entire checkpoint explain 01M9Y190N94JWVHMD79SZBDS0C`.
 - The **whygraph (this app)** repo tab lets you click WhyGraph's own source.
 - Real sources carry an amber **REAL · Entire** badge. Fictional ones carry a gray **SAMPLE** badge.
 
@@ -452,7 +452,7 @@ An agent-memory system is a new attack surface: whatever it remembers, it later 
 | **Verifiable forget** | `cognee.forget` by data id, a tombstone so re-seeding skips it, then graph, vector and natural-language probes. `verified_gone` is true only if every probe has zero hits. | `engine.forget` |
 | **No secrets in git** | `.env` is gitignored, `.env.example` has no values, errors never echo stack traces. | `.gitignore`, `api.py` |
 
-**Snyk results:** {{SNYK_SUMMARY}}
+**Snyk results:** npm audit: 0 vulnerabilities (prod + dev); Snyk Open Source + Snyk Code run in CI via .github/workflows/snyk.yml
 
 Found a vulnerability? Please follow [SECURITY.md](SECURITY.md) and do not open a public issue.
 
@@ -465,8 +465,8 @@ Built for **Agentic AI Hackathon 2.0** (theme: *Agents With Memory*, powered by 
 | **At least 2 sources loaded into Cognee** | 11 datasets from 7 kinds of source: Entire checkpoints (sample and real), incidents, ADRs, review threads, Snyk findings, code maps, WhyGraph's own decision records, plus corrections and gated notes | `seed.py`, `corpus.py`, `sample_data/memory/` |
 | **Runtime recall** | Every `/why`, `/ask`, `/check` and MCP call runs `cognee.recall` at request time. No precomputed answers. | `memory.recall_context` |
 | **Memory survives a restart** | Cognee's SQLite, LanceDB and Kuzu files plus WhyGraph's metadata live on disk under `.memory/` | `settings.py`, [Where state lives](#where-state-lives) |
-| **Built with Entire** | Entire enabled before the first agent change. Decision checkpoint `{{CHECKPOINT_ID}}`. The app answers questions about its own build. | [Built with Entire](#built-with-entire) |
-| **Memory is load-bearing** | With recall **Off**, the same model and prompt score {{OFF_HITS}} / {{N}}. With **Graph**, {{GRAPH_HITS}} / {{N}}. Without Cognee the product cannot answer. | [Benchmark](#the-benchmark-three-recall-arms) |
+| **Built with Entire** | Entire enabled before the first agent change. Decision checkpoint `01M9Y190N94JWVHMD79SZBDS0C`. The app answers questions about its own build. | [Built with Entire](#built-with-entire) |
+| **Memory is load-bearing** | With recall **Off**, the same model and prompt score 2 / 10. With **Graph**, 9 / 10. Without Cognee the product cannot answer. | [Benchmark](#the-benchmark-three-recall-arms) |
 
 | Beyond the mandatory list | Where |
 |---|---|

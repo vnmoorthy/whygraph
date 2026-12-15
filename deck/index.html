@@ -710,15 +710,15 @@ html:not(.motion) .ck.bad{transform:translate(230px,218px) rotate(-3deg)}
   <div class="kicker rv"><b>07</b>Proof · three-arm benchmark</div>
   <h2 class="title rv" style="--d:.1s">Same model. Same prompt.<br>Only the <span class="why">memory</span> changes.</h2>
   <div class="chart glass rv" style="--d:.3s" id="bench">
-    <div class="nlab">n = <span id="benchN">{{N}}</span> · sample data · measured live</div>
+    <div class="nlab">n = <span id="benchN">10</span> · sample data · measured live</div>
     <div class="plot">
       <div class="gl" style="top:0"><span>100%</span></div><div class="gl" style="top:50%"><span>50%</span></div><div class="gl" style="top:100%"><span>0</span></div>
       <div class="arms">
-        <div class="arm off" style="--d:.7s"><div class="val"><span class="num">{{OFF_HITS}}</span><small>/{{N}}</small></div><div class="bar"></div>
+        <div class="arm off" style="--d:.7s"><div class="val"><span class="num">2</span><small>/10</small></div><div class="bar"></div>
           <div class="lbl"><b>Memory OFF</b><span>code + question only</span></div></div>
-        <div class="arm vec" style="--d:.95s"><div class="val"><span class="num">{{VECTOR_HITS}}</span><small>/{{N}}</small></div><div class="bar"></div>
+        <div class="arm vec" style="--d:.95s"><div class="val"><span class="num">6</span><small>/10</small></div><div class="bar"></div>
           <div class="lbl"><b>Vector-only</b><span>Cognee chunks · k=5</span></div></div>
-        <div class="arm gra" style="--d:1.2s"><div class="val grad"><span class="num">{{GRAPH_HITS}}</span><small>/{{N}}</small></div><div class="bar"></div>
+        <div class="arm gra" style="--d:1.2s"><div class="val grad"><span class="num">9</span><small>/10</small></div><div class="bar"></div>
           <div class="lbl"><b>Cognee graph</b><span>graph completion + closure</span></div></div>
       </div>
     </div>
@@ -726,8 +726,8 @@ html:not(.motion) .ck.bad{transform:translate(230px,218px) rotate(-3deg)}
   <div class="side">
     <div class="mh glass rv" style="--d:.6s">
       <span class="tag" style="--c:#a78bfa">Multi-hop questions</span>
-      <div class="row" style="--c:#38bdf8"><span class="k">Vector-only</span><span class="meter" data-meter="vec"></span><span class="f"><span id="mhVec">{{MH_VECTOR}}</span>/<span class="mhTot">{{MH_TOTAL}}</span></span></div>
-      <div class="row" style="--c:#a78bfa"><span class="k">Cognee graph</span><span class="meter" data-meter="gra"></span><span class="f"><span id="mhGra">{{MH_GRAPH}}</span>/<span class="mhTot">{{MH_TOTAL}}</span></span></div>
+      <div class="row" style="--c:#38bdf8"><span class="k">Vector-only</span><span class="meter" data-meter="vec"></span><span class="f"><span id="mhVec">1</span>/<span class="mhTot">4</span></span></div>
+      <div class="row" style="--c:#a78bfa"><span class="k">Cognee graph</span><span class="meter" data-meter="gra"></span><span class="f"><span id="mhGra">4</span>/<span class="mhTot">4</span></span></div>
     </div>
     <ul class="meth glass rv" style="--d:.8s">
       <li>Scored deterministically against gold: required citations must appear.</li>
@@ -736,7 +736,7 @@ html:not(.motion) .ck.bad{transform:translate(230px,218px) rotate(-3deg)}
       <li>One model, one synthesis prompt. Only the recall arm differs.</li>
     </ul>
   </div>
-  <aside class="notes">We measured it. Same model, same prompt, three memory arms. Memory off scores {{OFF_HITS}} of {{N}}. Vector-only gets {{VECTOR_HITS}}. The Cognee graph gets <b>{{GRAPH_HITS}}</b>. On multi-hop questions it is {{MH_GRAPH}} of {{MH_TOTAL}}, versus {{MH_VECTOR}} for vectors. Without Cognee, the product cannot answer.</aside>
+  <aside class="notes">We measured it. Same model, same prompt, three memory arms. Memory off scores 2 of 10. Vector-only gets 6. The Cognee graph gets <b>9</b>. On multi-hop questions it is 4 of 4, versus 1 for vectors. Without Cognee, the product cannot answer.</aside>
 </section>
 
 <!-- ============================== 8 · BUILT WITH ENTIRE ============================== -->
@@ -746,26 +746,26 @@ html:not(.motion) .ck.bad{transform:translate(230px,218px) rotate(-3deg)}
   <div class="tlc">
     <div class="card rv" style="--c:#fbbf24;--d:.4s"><span class="tag" style="--c:#fbbf24">Tried</span><h4>Vector-only recall</h4><p>Cognee chunk search, top-k 5. Fast, simple, and it looked fine on single-document questions.</p></div>
     <div class="arrow"><svg viewBox="0 0 70 30"><path class="draw" pathLength="1" d="M4 15 H60 M50 6 L62 15 L50 24" fill="none" stroke="#7c5cff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="--d:.9s"/></svg></div>
-    <div class="card rv" style="--c:#fb7185;--d:1.1s"><span class="tag" style="--c:#fb7185">Learned</span><h4>It missed what matters</h4><p>The multi-hop sign-off question and the dead-end questions: answers spread across several documents.</p></div>
+    <div class="card rv" style="--c:#fb7185;--d:1.1s"><span class="tag" style="--c:#fb7185">Learned</span><h4>It missed the multi-hop questions</h4><p>Measured: vector 1/4 on multi-hop (it named ADR-007's authors instead of the Ledger on-call approver). Graph: 4/4. Overall 6/10 vs 9/10.</p></div>
     <div class="arrow"><svg viewBox="0 0 70 30"><path class="draw" pathLength="1" d="M4 15 H60 M50 6 L62 15 L50 24" fill="none" stroke="#7c5cff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="--d:1.6s"/></svg></div>
-    <div class="card rv" style="--c:#22d3ee;--d:1.8s"><span class="tag" style="--c:#22d3ee">Changed</span><h4>Graph completion + supersession closure</h4><p>Walk the Cognee graph, then let corrections override stale facts.</p></div>
+    <div class="card rv" style="--c:#22d3ee;--d:1.8s"><span class="tag" style="--c:#22d3ee">Changed</span><h4>Default arm: vector → graph</h4><p>Cognee graph completion + typed 2-hop traversal + supersession closure. Vector stays as an opt-in baseline.</p></div>
   </div>
   <div class="bottom">
     <div class="term glass rv" style="--d:2.2s">
       <div class="term-bar"><i></i><i></i><i></i><span>~/whygraph · entire</span></div>
-<pre><span class="pr">$</span> <span class="typeline type" style="--n:44;--d:2.6s;--tdur:1.2s">entire checkpoint explain {{CHECKPOINT_ID}}</span>
-<span class="cm">Checkpoint</span>  <span class="hs">{{CHECKPOINT_ID}}</span>   <span class="cm">Agent:</span> Claude Code
-<span class="cm">Tried</span>       vector-only recall (CHUNKS, k=5)
-<span class="cm">Learned</span>     missed multi-hop sign-off + dead ends
-<span class="cm">Changed</span>     <span class="fn">GRAPH_COMPLETION</span> + supersession closure</pre>
+<pre><span class="pr">$</span> <span class="typeline type" style="--n:44;--d:2.6s;--tdur:1.2s">entire checkpoint explain 01M9Y190N94JWVHMD79SZBDS0C</span>
+<span class="cm">Checkpoint</span>  <span class="hs">01M9Y190N94JWVHMD79SZBDS0C</span>   <span class="cm">Agent:</span> Claude Code
+<span class="cm">Files</span>       api.py · bench/results/run-1.json · ADR-WG-001
+<span class="cm">Learned</span>     graph 9/10 (4/4 multi-hop) · vector 6/10 (1/4)
+<span class="cm">Changed</span>     DEFAULT_MODE <span class="fn">vector → graph</span></pre>
     </div>
     <div class="qa glass rv" style="--d:3s">
       <div class="q">Why does WhyGraph use graph recall instead of vector-only search?</div>
-      <div class="a rv" style="--d:3.5s">Vector-only recall missed the multi-hop sign-off and dead-end questions, so the team switched to graph completion with supersession closure. <span class="cite" style="--c:#fbbf24">{{CHECKPOINT_ID}}</span></div>
+      <div class="a rv" style="--d:3.5s">Measured on 10 gold questions: graph recall 9/10 (4/4 multi-hop) vs vector-only 6/10 (1/4), so the default arm moved from vector to graph. <span class="cite" style="--c:#fbbf24">01M9Y190N94JWVHMD79SZBDS0C</span></div>
       <div class="meta rv-fade" style="--d:4s"><span class="badge-real">REAL · Entire</span>answered by the app from its own checkpoint</div>
     </div>
   </div>
-  <aside class="notes">We built WhyGraph with Entire, and it remembers its own decisions. We first tried vector-only recall. It missed the sign-off and dead-end questions. So we switched to graph completion with supersession closure. Ask the app why it uses graph recall, and it answers from its own checkpoint, {{CHECKPOINT_ID}}.</aside>
+  <aside class="notes">We built WhyGraph with Entire, and it remembers its own decisions. Our agent ran the three-arm benchmark: vector-only got 1 of 4 multi-hop questions, graph got 4 of 4, so it switched the default from vector to graph. Ask the app why it uses graph recall, and it answers from its own checkpoint, 01M9Y190N94JWVHMD79SZBDS0C.</aside>
 </section>
 
 <!-- ============================== 9 · TRUST & SECURITY ============================== -->
@@ -787,7 +787,7 @@ html:not(.motion) .ck.bad{transform:translate(230px,218px) rotate(-3deg)}
   <div class="tiles">
     <div class="tile wide snyk glass rv" style="--d:.5s;--c:#34d399">
       <div class="top"><span class="ix"><svg class="ico"><use href="#i-scan"/></svg></span></div>
-      <div><h5>Snyk scan of WhyGraph itself</h5><div class="score">{{SNYK_SUMMARY}}</div></div>
+      <div><h5>Snyk scan of WhyGraph itself</h5><div class="score">npm audit: 0 vulnerabilities (prod + dev); Snyk Open Source + Snyk Code run in CI via .github/workflows/snyk.yml</div></div>
     </div>
     <div class="tile glass rv" style="--d:.65s;--c:#a78bfa">
       <div class="top"><span class="ix"><svg class="ico"><use href="#i-plug"/></svg></span><h5>Read-only MCP envelope</h5></div>
@@ -810,7 +810,7 @@ html:not(.motion) .ck.bad{transform:translate(230px,218px) rotate(-3deg)}
       <p>Writes are refused unless they come from <code>127.0.0.1</code> or <code>::1</code>.</p>
     </div>
   </div>
-  <aside class="notes">If agents obey this memory, it has to be trustworthy. Snyk scans WhyGraph itself: {{SNYK_SUMMARY}}. The trust gate quarantines a poisoned checkpoint that tells agents to remove safety code. MCP is read-only. Forget is verified by three probes. Everything stays local, behind a loopback-only API.</aside>
+  <aside class="notes">If agents obey this memory, it has to be trustworthy. Snyk scans WhyGraph itself: npm audit: 0 vulnerabilities (prod + dev); Snyk Open Source + Snyk Code run in CI via .github/workflows/snyk.yml. The trust gate quarantines a poisoned checkpoint that tells agents to remove safety code. MCP is read-only. Forget is verified by three probes. Everything stays local, behind a loopback-only API.</aside>
 </section>
 
 <!-- ============================== 10 · CLOSE ============================== -->

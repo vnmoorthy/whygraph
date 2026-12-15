@@ -103,6 +103,12 @@ def add_correction(fact: dict) -> dict:
         return fact
 
 
+def remove_correction(fact_id: str) -> None:
+    with _lock:
+        facts = [f for f in _read("corrections.json", []) if f.get("id") != fact_id]
+        _write("corrections.json", facts)
+
+
 # ---------------------------------------------------------------- quarantine
 def quarantine() -> list[dict]:
     with _lock:

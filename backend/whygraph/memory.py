@@ -259,6 +259,8 @@ async def forget_ref(ref: str) -> dict:
             await cognee.forget(dataset=dataset)
     store.add_tombstone(ref, entry.get("hash"))
     store.unregister(ref)
+    if ref.startswith("F-"):  # a forgotten correction must stop superseding anything
+        store.remove_correction(ref)
     if not data_id:
         rest = [d for d in load_docs() if d.dataset == dataset and d.ref != ref]
         if rest:
@@ -384,45 +386,36 @@ async def graph_snapshot(force: bool = False) -> dict:
     return data
 
 
-async def subgraph_for(context: str, refs: list[str], node_ids: list[str], limit: int = 46) -> dict:
-    """The memory behind one answer: nodes named in the context/citations plus their links."""
+async def subgraph_for(context: str, refs: list[str], node_ids: list[str], limit: int = 30) -> dict:
+    """The memory behind one answer: the cited memories first, then the entities that link them."""
     g = await graph_snapshot()
     nodes = {n["id"]: n for n in g["nodes"]}
-    ctx = (context or "").lower()
-    refs_l = [r.lower() for r in refs]
-    hits: list[str] = []
-    for nid, n in nodes.items():
-        label = str(n["label"]).lower()
-        if nid in node_ids:
-            hits.append(nid)
-        elif any(r == label or r in label for r in refs_l):
-            hits.append(nid)
-        elif len(label) >= 5 and label in ctx and n["type"] != "concept":
-            hits.append(nid)
-    # Add concept nodes mentioned in context only if they connect two hits.
-    hit_set = set(hits)
     adj: dict[str, set[str]] = {}
     for e in g["edges"]:
         adj.setdefault(e["source"], set()).add(e["target"])
         adj.setdefault(e["target"], set()).add(e["source"])
-    for nid, n in nodes.items():
-        if nid in hit_set:
-            continue
-        label = str(n["label"]).lower()
-        if len(label) >= 4 and label in ctx and len(adj.get(nid, set()) & hit_set) >= 1:
-            hits.append(nid)
-            hit_set.add(nid)
-    highlight = list(dict.fromkeys(hits))[:limit]
+    refs_l = [r.lower() for r in refs]
+    ctx = (context or "").lower()
+    # 1) cited memories (documents and the ID entities that name them)
+    primary = [nid for nid, n in nodes.items()
+               if any(r == str(n["label"]).lower() or r in str(n["label"]).lower() for r in refs_l)]
+    # 2) nodes Cognee itself reported as used
+    used = [nid for nid in node_ids if nid in nodes and nid not in primary]
+    # 3) typed (non-concept) entities named in the context that touch a primary node
+    prim_set = set(primary)
+    bridges = [nid for nid, n in nodes.items()
+               if nid not in prim_set and n["type"] != "concept" and len(str(n["label"])) >= 5
+               and str(n["label"]).lower() in ctx and adj.get(nid, set()) & prim_set]
+    highlight = list(dict.fromkeys(primary + used[:4] + bridges))[:14]
     keep = set(highlight)
-    # One hop of context around highlighted nodes so the path reads as a graph.
-    for nid in list(highlight):
-        for nb in sorted(adj.get(nid, set()), key=lambda x: -nodes.get(x, {}).get("weight", 0))[:3]:
+    for nid in list(highlight):  # one hop of context so the path reads as a graph
+        for nb in sorted(adj.get(nid, set()), key=lambda x: -nodes.get(x, {}).get("weight", 0))[:2]:
             if len(keep) >= limit:
                 break
             keep.add(nb)
     sub_nodes = [nodes[k] for k in keep if k in nodes]
     sub_edges = [e for e in g["edges"] if e["source"] in keep and e["target"] in keep]
-    return {"nodes": sub_nodes, "edges": sub_edges, "highlight": [h for h in highlight if h in nodes]}
+    return {"nodes": sub_nodes, "edges": sub_edges, "highlight": highlight}
 
 
 async def counts() -> dict:
