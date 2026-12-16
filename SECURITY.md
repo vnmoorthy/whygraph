@@ -112,3 +112,19 @@ WhyGraph is built to run **on a developer's own machine**:
 Snyk Code (SAST): 1 HIGH found (hardcoded placeholder credential in backend/whygraph/llm.py), fixed, rescanned: 0 issues. Snyk Open Source: 155 dependencies tested, 0 vulnerable paths. Both also run in CI (.github/workflows/snyk.yml)
 
 Reproduce locally with `make scan` (needs the Snyk CLI and `snyk auth`).
+
+## Dependency scan results (Snyk, 2026-12-15)
+
+| Scan | Scope | Result |
+|---|---|---|
+| Snyk Code (SAST) | first-party code | 1 HIGH found (hardcoded placeholder credential in `backend/whygraph/llm.py`), fixed, rescanned: **0 issues** |
+| Snyk Open Source | `frontend/package-lock.json` (155 deps) | **0 vulnerable paths** |
+| Snyk Open Source | Python environment (177 deps, from `uv pip freeze`) | 17 issues, all **transitive through `cognee==1.6.13`**: `orjson` (2 critical, 1 high), `litellm` (3 high, 2 medium), `httpx` (1 high, 1 medium), `gunicorn`, `loguru` and others (medium/low). Most have no fixed version published yet. |
+
+**Exposure assessment for the Python findings**
+- The WhyGraph API binds to `127.0.0.1` only, rejects non-local hosts (TrustedHost) and non-local callers for every write.
+- The `litellm` findings concern the litellm *proxy server* (session expiry, key-based auth); WhyGraph never runs that proxy, it only uses the client library through Cognee.
+- `gunicorn` is not used (WhyGraph runs under `uvicorn`).
+- We will bump `cognee` as soon as upstream releases pick up the fixed `orjson`/`httpx`/`litellm` versions; Dependabot alerts and security updates are enabled on this repository.
+
+**Repository hardening:** secret scanning + push protection on, Dependabot alerts + security updates on, `main` protected against force-push and deletion, CI uses least-privilege `permissions: contents: read`, `.env` is gitignored and was never committed.
