@@ -15,7 +15,8 @@
   <img alt="Cognee 1.6.13" src="https://img.shields.io/badge/memory-Cognee%201.6.13-7c3aed">
   <img alt="Built with Entire" src="https://img.shields.io/badge/built%20with-Entire-f59e0b">
   <img alt="Scanned with Snyk" src="https://img.shields.io/badge/scanned%20with-Snyk-4c4a73?logo=snyk&logoColor=white">
-  <img alt="LLM: Novita AI" src="https://img.shields.io/badge/LLM-Novita%20AI-0ea5e9">
+  <img alt="LLM: Novita AI or OpenAI" src="https://img.shields.io/badge/LLM-Novita%20AI%20%7C%20OpenAI-0ea5e9">
+  <img alt="Code map: Entire Graph" src="https://img.shields.io/badge/code%20map-Entire%20Graph-f59e0b">
   <img alt="MCP server" src="https://img.shields.io/badge/MCP-read--only%20server-111827">
 </p>
 
@@ -33,7 +34,7 @@
 
 WhyGraph is a memory layer for code that agents wrote. It turns **Entire checkpoints** (the prompts and reasoning behind each commit), **incident postmortems**, **architecture decision records**, **code-review threads** and **Snyk findings** into one **Cognee knowledge graph**. Click any line of code and you get the cited reason it exists, with the memory path drawn as a graph. Coding agents (Claude Code, Cursor, Codex) call WhyGraph over **MCP** before they edit, so they don't tear down a fence that exists because of an incident, and they don't repeat an approach that was already tried and reverted. Failed attempts never reach git. Only the transcripts remember them, and WhyGraph makes those transcripts answerable.
 
-> **30-second demo:** `assets/demo.gif` (recording in progress). Click `retry.ts:42`, get a cited answer, watch the graph path light up, then press **Simulate agent edit** and get a **STOP**.
+> **▶ Watch the 10-slide motion deck:** <https://vnmoorthy.github.io/whygraph/> · **3-minute storyboard:** [`docs/storyboard.md`](docs/storyboard.md) · **Demo script:** [`docs/demo-script.md`](docs/demo-script.md)
 
 <details>
 <summary><b>Table of contents</b></summary>
@@ -56,6 +57,17 @@ WhyGraph is a memory layer for code that agents wrote. It turns **Entire checkpo
 - [Contributing](#contributing) · [License](#license)
 
 </details>
+
+
+## Sponsor tools at a glance
+
+| Sponsor | What WhyGraph uses it for | Where to see it |
+|---|---|---|
+| **Cognee** | The memory itself: `remember` (ingest 6 sources), `recall` (GRAPH_COMPLETION + CHUNKS), `improve` (corrections), `forget` (verified by 3 probes). Session-independent, persists across restarts. | Memory Trace on every answer, Memory tab graph, `backend/whygraph/memory.py` |
+| **Entire** | Built with Entire (`entire enable` before the first agent change). Decision checkpoint **`01M9Y190N94JWVHMD79SZBDS0C`**: a tracked agent measured the benchmark and switched the default recall arm; that checkpoint is ingested into WhyGraph's own memory so the app explains its own development. Entire checkpoints are also first-class memory (dead ends live only there). | `entire checkpoint explain 01M9Y190N94JWVHMD79SZBDS0C`, Build story tab |
+| **Entire Graph** | `entire graph impact` gives every *Why?* answer and every Fence Guard verdict its blast radius (callers, callees, types with `file:line`). | Memory Trace step `entire graph impact`, `GET /api/impact` |
+| **Snyk** | Snyk Code (SAST) found 1 HIGH (a hardcoded placeholder credential); fixed and rescanned to **0 issues**. Snyk Open Source: **0 vulnerable paths** in 155 dependencies. Snyk runs in CI. | [Security](#security), `.github/workflows/snyk.yml` |
+| **Novita AI** | Default provider (OpenAI-compatible: `deepseek` chat + `baai/bge-m3` embeddings) whenever `NOVITA_API_KEY` is set; OpenAI is the fallback. | `backend/whygraph/settings.py`, model name in the UI footer |
 
 ## The problem
 
