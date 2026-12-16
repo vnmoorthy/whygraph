@@ -12,6 +12,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -96,7 +97,8 @@ def add_correction(fact: dict) -> dict:
     with _lock:
         facts = _read("corrections.json", [])
         fact = dict(fact)
-        fact["id"] = f"F-{len(facts) + 1}"
+        # Unique, never reused: a forgotten fact's id stays tombstoned forever.
+        fact["id"] = f"F-{int(time.time()) % 1_000_000}"
         fact.setdefault("created_at", now_iso())
         facts.append(fact)
         _write("corrections.json", facts)

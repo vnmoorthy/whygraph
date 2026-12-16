@@ -435,6 +435,8 @@ async def check(inp: str, kind: str, session_id: str) -> dict:
 
 
 # ------------------------------------------------------------------ corrections
+_background: set = set()  # keep references to background tasks so they are not garbage-collected
+
 async def correct(session_id: str, question: str, prev_answer: str, correction: str) -> dict:
     trace = []
     out, ms = await chat_json(
@@ -456,13 +458,21 @@ async def correct(session_id: str, question: str, prev_answer: str, correction: 
     body = (f"Reviewer correction recorded {fact['created_at']}: {fact['subject']}. "
             f"Previously: {fact['old']}. Now (current): {fact['new']}"
             f"{' since ' + fact['since'] if fact['since'] else ''}.{sup}\nOriginal correction text: {correction}")
-    t0 = time.perf_counter()
-    await memory.remember_text(fact["id"], f"Correction {fact['id']}: {fact['subject']}"[:120], body,
-                               "corrections", "correction", provenance="real")
-    trace.append({"op": "remember", "label": "cognee.remember → corrections", "writes": [fact["id"]],
-                  "dataset": "corrections", "ms": int((time.perf_counter() - t0) * 1000)})
-    imp_ms = await memory.improve("corrections", session_ids=None)
-    trace.append({"op": "improve", "label": "cognee.improve(corrections)", "dataset": "corrections", "ms": imp_ms})
+
+    async def _remember_and_improve() -> None:
+        # Cognee cognify takes tens of seconds; the supersession closure applies the
+        # fact immediately, and the graph catches up in the background.
+        try:
+            await memory.remember_text(fact["id"], f"Correction {fact['id']}: {fact['subject']}"[:120], body,
+                                       "corrections", "correction", provenance="real")
+            await memory.improve("corrections", session_ids=None)
+        except Exception as exc:  # noqa: BLE001
+            store.log_event("remember", f"background remember of {fact['id']} failed", repr(exc)[:200])
+
+    _background.add(asyncio.ensure_future(_remember_and_improve()))
+    trace.append({"op": "remember", "label": "cognee.remember → corrections (background)", "writes": [fact["id"]],
+                  "dataset": "corrections", "detail": "fact applies now via supersession closure", "ms": 0})
+    trace.append({"op": "improve", "label": "cognee.improve(corrections) (background)", "dataset": "corrections", "ms": 0})
     event = store.log_event("improve", f"correction {fact['id']} supersedes {fact['supersedes'] or 'n/a'}",
                             f"{fact['old']} -> {fact['new']}")
     return {"ok": True, "fact": fact, "event": event, "trace": trace}
