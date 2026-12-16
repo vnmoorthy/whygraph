@@ -2,6 +2,14 @@
   <img src="assets/banner.svg" alt="WhyGraph: git blame tells you who. WhyGraph tells you why." width="100%">
 </p>
 
+<p align="center">
+  <a href="https://vnmoorthy.github.io/whygraph/"><img src="assets/demo-thumbnail.jpg" alt="Watch the 3-minute WhyGraph product demo" width="88%"></a><br>
+  <b>▶ <a href="https://vnmoorthy.github.io/whygraph/">Watch the 3-minute product demo</a></b> ·
+  <a href="demo/whygraph-demo.mp4">MP4 in this repo</a> ·
+  <a href="https://vnmoorthy.github.io/whygraph/deck.html">10-slide deck</a> ·
+  <a href="deck/WhyGraph-deck.pdf">deck PDF</a>
+</p>
+
 <h1 align="center">WhyGraph</h1>
 
 <p align="center">
@@ -34,7 +42,7 @@
 
 WhyGraph is a memory layer for code that agents wrote. It turns **Entire checkpoints** (the prompts and reasoning behind each commit), **incident postmortems**, **architecture decision records**, **code-review threads** and **Snyk findings** into one **Cognee knowledge graph**. Click any line of code and you get the cited reason it exists, with the memory path drawn as a graph. Coding agents (Claude Code, Cursor, Codex) call WhyGraph over **MCP** before they edit, so they don't tear down a fence that exists because of an incident, and they don't repeat an approach that was already tried and reverted. Failed attempts never reach git. Only the transcripts remember them, and WhyGraph makes those transcripts answerable.
 
-> **▶ Watch the 10-slide motion deck:** <https://vnmoorthy.github.io/whygraph/> · **3-minute storyboard:** [`docs/storyboard.md`](docs/storyboard.md) · **Demo script:** [`docs/demo-script.md`](docs/demo-script.md)
+> **▶ Demo video (3:05):** <https://vnmoorthy.github.io/whygraph/> · **Deck:** <https://vnmoorthy.github.io/whygraph/deck.html> · **3-minute storyboard:** [`docs/storyboard.md`](docs/storyboard.md) · **Demo script:** [`docs/demo-script.md`](docs/demo-script.md)
 
 <details>
 <summary><b>Table of contents</b></summary>
