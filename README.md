@@ -2,10 +2,12 @@
   <img src="assets/banner.svg" alt="WhyGraph: git blame tells you who. WhyGraph tells you why." width="100%">
 </p>
 
+https://github.com/user-attachments/assets/9041101c-89ae-436a-bfc7-4c7d93a6fe1c
+
 <p align="center">
-  <a href="https://vnmoorthy.github.io/whygraph/"><img src="assets/demo-thumbnail.jpg" alt="Watch the 3-minute WhyGraph product demo" width="88%"></a><br>
-  <b>▶ <a href="https://vnmoorthy.github.io/whygraph/">Watch the 3-minute product demo</a></b> ·
-  <a href="demo/whygraph-demo.mp4">MP4 in this repo</a> ·
+  <b>▶ 3-minute product demo, with voiceover</b> (press play above; unmute if your browser starts muted) ·
+  full quality: <a href="https://vnmoorthy.github.io/whygraph/">vnmoorthy.github.io/whygraph</a> ·
+  <a href="demo/whygraph-demo.mp4">1080p MP4</a> ·
   <a href="https://vnmoorthy.github.io/whygraph/deck.html">10-slide deck</a> ·
   <a href="deck/WhyGraph-deck.pdf">deck PDF</a>
 </p>
