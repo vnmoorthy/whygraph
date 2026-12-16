@@ -8,7 +8,24 @@ import { DEFAULT_FILE, DEFAULT_REPO, DEMO_LINE, useApp } from '../state';
 import type { Annotation, RepoFile } from '../types';
 import { EmptyState, ErrorState, Kbd, Spinner, cx } from './ui';
 
-const theme: PrismTheme = {
+const lightCode: PrismTheme = {
+  plain: { color: '#1e293b', backgroundColor: 'transparent' },
+  styles: [
+    { types: ['comment', 'prolog', 'doctype', 'cdata'], style: { color: '#94a3b8', fontStyle: 'italic' } },
+    { types: ['punctuation'], style: { color: '#64748b' } },
+    { types: ['keyword', 'module', 'control-flow'], style: { color: '#7c3aed' } },
+    { types: ['string', 'char', 'attr-value', 'template-string', 'inserted'], style: { color: '#047857' } },
+    { types: ['number', 'boolean', 'constant'], style: { color: '#b45309' } },
+    { types: ['function', 'method'], style: { color: '#0e7490' } },
+    { types: ['class-name', 'builtin', 'maybe-class-name', 'type'], style: { color: '#be185d' } },
+    { types: ['operator'], style: { color: '#475569' } },
+    { types: ['property', 'parameter', 'attr-name'], style: { color: '#1e293b' } },
+    { types: ['regex', 'deleted'], style: { color: '#be123c' } },
+    { types: ['tag'], style: { color: '#0369a1' } },
+  ],
+};
+
+const darkCode: PrismTheme = {
   plain: { color: '#d4d4d8', backgroundColor: 'transparent' },
   styles: [
     { types: ['comment', 'prolog', 'doctype', 'cdata'], style: { color: '#5d5d6e', fontStyle: 'italic' } },
@@ -40,7 +57,7 @@ function prismLang(lang: string | undefined, path: string): string {
 }
 
 export default function CodeViewer() {
-  const { repo, file, askWhy, why, toast } = useApp();
+  const { repo, file, askWhy, why, toast, theme: appTheme } = useApp();
   const [data, setData] = useState<RepoFile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -183,7 +200,7 @@ export default function CodeViewer() {
           </div>
         )}
         {!error && data && (
-          <Highlight code={lines.join('\n')} language={prismLang(data.language, data.path)} theme={theme}>
+          <Highlight code={lines.join('\n')} language={prismLang(data.language, data.path)} theme={appTheme === 'light' ? lightCode : darkCode}>
             {({ tokens, getLineProps, getTokenProps }) => (
               <div className="min-w-full w-max pb-24 font-mono text-[12.5px] leading-[22px]">
                 {tokens.map((line, i) => {
@@ -211,7 +228,7 @@ export default function CodeViewer() {
                         boxShadow: selected ? 'inset 2px 0 0 var(--accent)' : isAsked ? 'inset 2px 0 0 color-mix(in oklab, var(--accent) 55%, transparent)' : undefined,
                       }}
                     >
-                      <div className="sticky left-0 z-10 flex w-[68px] shrink-0 items-center justify-end gap-2 bg-[#0b0b12]/80 pr-3 backdrop-blur-sm select-none">
+                      <div className="sticky left-0 z-10 flex w-[68px] shrink-0 items-center justify-end gap-2 bg-[var(--gutter)] pr-3 backdrop-blur-sm select-none">
                         {anns ? (
                           <span
                             className="relative flex h-4 w-4 items-center justify-center"
@@ -241,7 +258,7 @@ export default function CodeViewer() {
                               e.stopPropagation();
                               ask();
                             }}
-                            className="ml-4 inline-flex h-[20px] -translate-y-px items-center gap-1 rounded-md bg-[linear-gradient(135deg,var(--accent),var(--accent-2))] px-2 align-middle font-sans text-[11.5px] font-semibold text-white shadow-[0_6px_20px_-6px_var(--accent)] hover:brightness-110"
+                            className="ml-4 inline-flex h-[20px] -translate-y-px items-center gap-1 rounded-md bg-[linear-gradient(135deg,var(--accent),var(--accent-2))] px-2 align-middle font-sans text-[11.5px] font-semibold text-[#fff] shadow-[0_6px_20px_-6px_var(--accent)] hover:brightness-110"
                           >
                             Why? <Sparkles size={11} />
                           </motion.button>

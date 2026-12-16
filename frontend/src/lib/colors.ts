@@ -1,5 +1,44 @@
 import type { MemoryOp, NodeType, RecallMode, TraceOp } from '../types';
 
+export type Theme = 'dark' | 'light';
+let THEME: Theme = 'dark';
+/** Set by the theme provider before render so every color helper below follows the active theme. */
+export function setColorTheme(t: Theme) {
+  THEME = t;
+}
+export const isLight = (): boolean => THEME === 'light';
+
+/** Same hues, darkened for AA contrast on white. */
+const LIGHT_KIND_COLOR: Record<string, string> = {
+  incident: '#e11d48',
+  decision: '#7c3aed',
+  review: '#0284c7',
+  checkpoint: '#b45309',
+  attempt: '#b45309',
+  security: '#047857',
+  chat: '#475569',
+  code: '#0e7490',
+  symbol: '#0e7490',
+  person: '#52525b',
+  concept: '#4f46e5',
+  document: '#475569',
+  correction: '#db2777',
+  fact: '#db2777',
+  build: '#c2410c',
+  distractor: '#64748b',
+  quarantine: '#dc2626',
+};
+const LIGHT_OP_COLOR: Record<string, string> = {
+  remember: '#7c3aed',
+  recall: '#0e7490',
+  improve: '#db2777',
+  forget: '#e11d48',
+  llm: '#334155',
+  guard: '#047857',
+  route: '#b45309',
+  impact: '#c2410c',
+};
+
 /** One semantic color per memory kind, used by chips, gutter dots, graph nodes and the legend. */
 export const KIND_COLOR: Record<string, string> = {
   incident: '#fb7185',
@@ -44,8 +83,9 @@ export const KIND_LABEL: Record<string, string> = {
 export const LEGEND_KINDS = ['incident', 'decision', 'review', 'checkpoint', 'security', 'chat', 'code', 'concept', 'correction', 'build'];
 
 export function kindColor(kind: NodeType | undefined): string {
-  if (!kind) return '#a1a1aa';
-  return KIND_COLOR[kind.toLowerCase()] ?? '#a1a1aa';
+  if (!kind) return isLight() ? '#52525b' : '#a1a1aa';
+  const k = kind.toLowerCase();
+  return (isLight() ? LIGHT_KIND_COLOR[k] : KIND_COLOR[k]) ?? (isLight() ? '#52525b' : '#a1a1aa');
 }
 
 export function kindLabel(kind: NodeType | undefined): string {
@@ -73,15 +113,34 @@ export const OP_COLOR: Record<string, string> = {
   llm: '#e4e4e7',
   guard: '#34d399',
   route: '#fbbf24',
+  impact: '#fb923c',
 };
 export function opColor(op: TraceOp | MemoryOp): string {
-  return OP_COLOR[op] ?? '#a1a1aa';
+  return (isLight() ? LIGHT_OP_COLOR[op] : OP_COLOR[op]) ?? (isLight() ? '#52525b' : '#a1a1aa');
 }
 
 export const MODE_META: Record<RecallMode, { label: string; color: string; hint: string }> = {
-  off: { label: 'Off', color: '#a1a1aa', hint: 'No memory. The LLM sees only the code and the question.' },
-  vector: { label: 'Vector', color: '#38bdf8', hint: 'Cognee chunk recall, k = 5.' },
-  graph: { label: 'Graph', color: '#a78bfa', hint: 'Cognee graph completion plus supersession closure.' },
+  off: {
+    label: 'Off',
+    get color() {
+      return isLight() ? '#52525b' : '#a1a1aa';
+    },
+    hint: 'No memory. The LLM sees only the code and the question.',
+  },
+  vector: {
+    label: 'Vector',
+    get color() {
+      return isLight() ? '#0284c7' : '#38bdf8';
+    },
+    hint: 'Cognee chunk recall, k = 5.',
+  },
+  graph: {
+    label: 'Graph',
+    get color() {
+      return isLight() ? '#7c3aed' : '#a78bfa';
+    },
+    hint: 'Cognee graph completion plus supersession closure.',
+  },
 };
 
 export function withAlpha(hex: string, alpha: number): string {

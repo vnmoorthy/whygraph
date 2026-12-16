@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { motion } from 'motion/react';
-import { ArrowUpRight, Copy, FileCode2, FlaskConical, GitCommitHorizontal, Hammer, Lightbulb, Repeat2, Send, Star } from 'lucide-react';
+import { ArrowUpRight, Copy, FileCode2, FlaskConical, GitCommitHorizontal, Hammer, Lightbulb, Repeat2, Send, ShieldCheck, Star } from 'lucide-react';
 import { api, errorMessage, isAbort } from '../api';
 import { copyText, fmtDate } from '../lib/format';
 import { questionText, useAnswerRunner, useApp } from '../state';
 import type { Checkpoint, Provenance } from '../types';
-import AnswerView, { LoadingRecall } from './AnswerView';
+import AnswerView, { LoadingRecall, SponsorTag } from './AnswerView';
 import { Button, EmptyState, ErrorState, ProvenanceBadge, SectionLabel, cx } from './ui';
 
 const QUICK = ['Why does WhyGraph use graph recall instead of vector search?', 'What did the team try first, and what changed?'];
@@ -35,7 +35,7 @@ function DecisionPanel({ cp, onAsk }: { cp: Checkpoint; onAsk: (q: string) => vo
       className="relative rounded-2xl p-px shadow-[0_0_50px_-18px_rgba(251,191,36,0.55)]"
       style={{ background: 'linear-gradient(135deg, rgba(251,191,36,0.6), rgba(124,92,255,0.35) 45%, rgba(34,211,238,0.25))' }}
     >
-      <div className="relative overflow-hidden rounded-[15px] bg-[#0c0b12]/95 p-3.5">
+      <div className="relative overflow-hidden rounded-[15px] bg-[var(--surface-raised)] p-3.5">
         <div className="pointer-events-none absolute -right-12 -top-14 h-40 w-40 rounded-full bg-amber-400/15 blur-3xl" />
         <div className="relative flex items-start gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-400/15 text-amber-300 shadow-[0_0_20px_-4px_#fbbf24]">
@@ -103,8 +103,8 @@ function TimelineItem({ cp, index, last, onAsk }: { cp: Checkpoint; index: numbe
           cp.decision
             ? 'border-amber-300/60 bg-amber-400/20 text-amber-300 shadow-[0_0_12px_#fbbf24]'
             : real
-              ? 'border-amber-300/40 bg-[#0c0b12] text-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.45)]'
-              : 'border-white/15 bg-[#0c0b12] text-zinc-500',
+              ? 'border-amber-300/40 bg-[var(--surface-raised)] text-amber-300 shadow-[0_0_8px_rgba(251,191,36,0.45)]'
+              : 'border-white/15 bg-[var(--surface-raised)] text-zinc-500',
         )}
       >
         {cp.decision ? <Star size={10} fill="currentColor" /> : <GitCommitHorizontal size={11} />}
@@ -222,6 +222,30 @@ export default function BuildStoryTab({ active }: { active: boolean }) {
       </header>
 
       <div className="scroll-thin min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-3.5">
+        <div className="relative overflow-hidden rounded-xl border border-emerald-300/20 bg-[linear-gradient(135deg,rgba(52,211,153,0.09),transparent_70%)] p-3">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-400/12 text-emerald-300 ring-1 ring-emerald-300/25">
+              <ShieldCheck size={16} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-semibold tracking-tight text-zinc-100">Secured with Snyk</div>
+              <div className="text-[11px] text-zinc-500">WhyGraph’s own code and dependencies, scanned before the demo</div>
+            </div>
+            <SponsorTag name="Snyk" />
+          </div>
+          <div className="mt-2.5 grid grid-cols-2 gap-2">
+            <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
+              <div className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-zinc-500">Snyk Code</div>
+              <div className="mt-0.5 text-[16px] font-semibold tracking-tight text-emerald-300">0 issues</div>
+              <div className="text-[10.5px] text-zinc-500">1 HIGH found and fixed</div>
+            </div>
+            <div className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-2.5">
+              <div className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-zinc-500">Snyk Open Source</div>
+              <div className="mt-0.5 text-[16px] font-semibold tracking-tight text-emerald-300">0 vulnerable paths</div>
+              <div className="text-[10.5px] text-zinc-500">in 155 dependencies</div>
+            </div>
+          </div>
+        </div>
         {decision && <DecisionPanel cp={decision} onAsk={ask} />}
 
         <section>

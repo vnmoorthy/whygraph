@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { CheckCircle2, Eraser, Info, ListTree, Network, Search, ShieldCheck, Sparkles, X, XCircle } from 'lucide-react';
 import { api, errorMessage } from '../api';
-import { kindFromRef, opColor, withAlpha } from '../lib/colors';
+import { kindFromRef, withAlpha } from '../lib/colors';
+import { SponsorTag, isImpactStep, stepColor, stepIcon, stepSponsor } from './AnswerView';
 import { fmtMs } from '../lib/format';
 import { useApp } from '../state';
 import type { ForgetResult, SourceDoc } from '../types';
@@ -69,7 +70,9 @@ export function TraceDrawer() {
             <div className="scroll-thin flex-1 space-y-2.5 overflow-y-auto p-4">
               {traceDrawer.steps.length === 0 && <div className="p-6 text-center text-[12.5px] text-zinc-500">This answer carried no trace steps.</div>}
               {traceDrawer.steps.map((s, i) => {
-                const c = opColor(s.op);
+                const c = stepColor(s);
+                const Icon = stepIcon(s);
+                const sponsor = stepSponsor(s);
                 return (
                   <motion.div
                     key={i}
@@ -81,13 +84,15 @@ export function TraceDrawer() {
                     <span className="absolute inset-y-3 left-0 w-[2px] rounded-full" style={{ background: c }} />
                     <div className="mb-1 flex items-center gap-2">
                       <span className="font-mono text-[10.5px] text-zinc-600">#{i + 1}</span>
+                      <Icon size={13} style={{ color: c }} />
                       <span
                         className="rounded px-1.5 py-px font-mono text-[10.5px] font-semibold uppercase"
                         style={{ color: c, background: withAlpha(c, 0.12) }}
                       >
-                        {s.op}
+                        {isImpactStep(s) ? 'impact' : s.op}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-[12.5px] font-medium text-zinc-200">{s.label}</span>
+                      {sponsor && <SponsorTag name={sponsor} />}
                       <span className="font-mono text-[11px] text-zinc-400 tabular">{fmtMs(s.ms)}</span>
                     </div>
                     {s.detail && <KV k="detail">{s.detail}</KV>}

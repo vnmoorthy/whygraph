@@ -176,9 +176,13 @@ function StatusFooter() {
           model <span className="text-zinc-400">{health.model}</span>
         </span>
       )}
-      <span className="ml-auto flex items-center gap-2 font-sans text-[10.5px] tracking-wide text-zinc-600">
-        <span className="font-semibold text-zinc-500">Cognee</span>·<span className="font-semibold text-zinc-500">Entire</span>·
-        <span className="font-semibold text-zinc-500">Snyk</span>·<span className="font-semibold text-zinc-500">Novita</span>
+      <span className="ml-auto flex items-center gap-1.5 font-sans">
+        <span className="mr-1 text-[10px] uppercase tracking-[0.12em] text-zinc-600">Powered by</span>
+        {['Cognee', 'Entire', 'Entire Graph', 'Snyk', 'Novita AI'].map((n) => (
+          <span key={n} className="rounded-[5px] border border-white/[0.08] px-1.5 py-px text-[9.5px] font-semibold uppercase tracking-[0.09em] text-zinc-400">
+            {n}
+          </span>
+        ))}
       </span>
     </footer>
   );

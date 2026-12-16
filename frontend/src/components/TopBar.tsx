@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Command, Plus } from 'lucide-react';
+import { Command, Moon, Plus, Sun } from 'lucide-react';
 import { FIXTURE_MODE } from '../api';
 import { fmtInt, shortId } from '../lib/format';
 import { useApp } from '../state';
@@ -19,7 +19,7 @@ export function Logo() {
               <stop offset="1" stopColor="#22d3ee" />
             </linearGradient>
           </defs>
-          <rect width="32" height="32" rx="8" fill="#0d0d16" stroke="rgba(255,255,255,0.1)" />
+          <rect width="32" height="32" rx="8" fill="var(--surface-raised)" stroke="var(--hairline)" />
           <g stroke="url(#lg)" strokeWidth="1.8" strokeLinecap="round">
             <line x1="9" y1="10" x2="16" y2="21" />
             <line x1="23" y1="9" x2="16" y2="21" />
@@ -41,11 +41,22 @@ function StatPill({ dot, children, title, wide }: { dot?: string; children: Reac
   return (
     <div
       title={title}
-      className={cx('hidden h-7 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 text-[11.5px] text-zinc-400', wide ? 'xl:flex' : 'lg:flex')}
+      className={cx('hidden h-7 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 text-[11.5px] text-zinc-400', wide ? '2xl:flex' : 'lg:flex')}
     >
       {dot && <Dot color={dot} />}
       {children}
     </div>
+  );
+}
+
+export function SponsorChip({ name, title }: { name: string; title?: string }) {
+  return (
+    <span
+      title={title ?? name}
+      className="inline-flex h-6 items-center whitespace-nowrap rounded-md border border-white/[0.08] bg-white/[0.025] px-2 text-[10px] font-semibold uppercase tracking-[0.1em] text-zinc-400"
+    >
+      {name}
+    </span>
   );
 }
 
@@ -55,12 +66,12 @@ const REPOS: { id: RepoId; label: string; sub?: string }[] = [
 ];
 
 export default function TopBar() {
-  const { health, healthError, healthLoading, mode, setMode, newSession, sessionId, repo, setRepo, setPaletteOpen } = useApp();
+  const { health, healthError, healthLoading, mode, setMode, newSession, sessionId, repo, setRepo, setPaletteOpen, theme, toggleTheme } = useApp();
   const status = healthError ? '#fb7185' : !health ? '#71717a' : health.ok && health.seeded !== false ? '#34d399' : '#fbbf24';
   const statusText = healthError ? 'API offline' : healthLoading && !health ? 'connecting…' : health?.seeded === false ? 'not seeded' : 'live';
 
   return (
-    <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-white/[0.06] bg-[#07070b]/60 px-4 backdrop-blur-xl">
+    <header className="relative z-20 flex h-14 shrink-0 items-center gap-3 border-b border-white/[0.06] bg-[var(--topbar)] px-4 backdrop-blur-xl">
       <Logo />
       <div className="mx-1 h-5 w-px bg-white/10" />
       <nav aria-label="Repository" className="flex items-center gap-0.5 rounded-lg border border-white/[0.07] bg-black/25 p-0.5">
@@ -105,6 +116,11 @@ export default function TopBar() {
             <span className="font-mono tabular">{fmtInt(health.checkpoints)} checkpoints</span>
           </StatPill>
         )}
+        <div className="hidden items-center gap-1 xl:flex" aria-label="Built with">
+          {['Entire Graph', 'Snyk', 'Novita AI'].map((n) => (
+            <SponsorChip key={n} name={n} />
+          ))}
+        </div>
         {FIXTURE_MODE && (
           <span className="rounded-md border border-amber-300/40 bg-amber-400/15 px-2 py-1 font-mono text-[10.5px] font-bold tracking-wider text-amber-200">
             FIXTURE DATA
@@ -124,8 +140,18 @@ export default function TopBar() {
           title="New session: clears short-term context, long-term memory persists"
         >
           <Plus size={13} className="text-zinc-400 transition-transform group-hover:rotate-90" />
-          New session
+          <span className="hidden 2xl:inline">New session</span>
           <span className="rounded bg-black/40 px-1.5 py-px font-mono text-[10.5px] text-zinc-500">{shortId(sessionId)}</span>
+        </button>
+        <button
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+          className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-white/[0.08] bg-white/[0.03] text-zinc-400 transition-colors hover:text-zinc-100"
+        >
+          <motion.span key={theme} initial={{ rotate: -90, opacity: 0, scale: 0.6 }} animate={{ rotate: 0, opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 22 }}>
+            {theme === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
+          </motion.span>
         </button>
         <button
           onClick={() => setPaletteOpen(true)}

@@ -2,11 +2,11 @@ import { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Bot, OctagonX, Radar, ShieldAlert, ShieldCheck, TriangleAlert, Wand2 } from 'lucide-react';
 import { api, errorMessage, isAbort } from '../api';
-import { withAlpha } from '../lib/colors';
+import { isLight, withAlpha } from '../lib/colors';
 import { fmtMs } from '../lib/format';
 import { DEFAULT_FILE, DEFAULT_REPO, DEMO_LINE, useApp } from '../state';
 import type { CheckResult, Verdict } from '../types';
-import { TraceList } from './AnswerView';
+import { ImpactPanel, SponsorTag, TraceList } from './AnswerView';
 import ForceGraph from './ForceGraph';
 import { Button, ErrorState, ProvenanceBadge, RefChip, SectionLabel, Segmented, Spinner, cx, useElapsed } from './ui';
 
@@ -73,9 +73,27 @@ export function buildRemoveLoopDiff(content: string, path: string): string | nul
 }
 
 const VERDICT: Record<Verdict, { color: string; icon: typeof ShieldCheck; tag: string }> = {
-  STOP: { color: '#fb7185', icon: OctagonX, tag: 'Do not proceed' },
-  CAUTION: { color: '#fbbf24', icon: TriangleAlert, tag: 'Proceed with care' },
-  CLEAR: { color: '#34d399', icon: ShieldCheck, tag: 'No precedent in memory' },
+  STOP: {
+    get color() {
+      return isLight() ? '#e11d48' : '#fb7185';
+    },
+    icon: OctagonX,
+    tag: 'Do not proceed',
+  },
+  CAUTION: {
+    get color() {
+      return isLight() ? '#b45309' : '#fbbf24';
+    },
+    icon: TriangleAlert,
+    tag: 'Proceed with care',
+  },
+  CLEAR: {
+    get color() {
+      return isLight() ? '#047857' : '#34d399';
+    },
+    icon: ShieldCheck,
+    tag: 'No precedent in memory',
+  },
 };
 
 function normVerdict(v: string | undefined): Verdict {
@@ -303,7 +321,7 @@ export default function CheckTab({ active: _active }: { active: boolean }) {
                         {ev.checkpoint_id && (
                           <span className="inline-flex items-center gap-1">
                             <RefChip refId={ev.checkpoint_id} kind="checkpoint" size="xs" />
-                            <span className="rounded bg-amber-400/10 px-1 py-px font-mono text-[9.5px] font-semibold text-amber-300">ENTIRE</span>
+                            <SponsorTag name="Entire" className="border-amber-300/30 text-amber-300" />
                           </span>
                         )}
                         <span
@@ -322,6 +340,8 @@ export default function CheckTab({ active: _active }: { active: boolean }) {
                 </div>
               </div>
             )}
+
+            <ImpactPanel impact={result.impact} />
 
             {result.graph && result.graph.nodes?.length > 0 && (
               <div>

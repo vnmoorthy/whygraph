@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, errorMessage, isAbort } from './api';
 import type { Answer, Health, RecallMode, RepoId, TraceStep } from './types';
+import { setColorTheme, type Theme } from './lib/colors';
 
 export type TabId = 'why' | 'check' | 'memory' | 'bench' | 'build';
 
@@ -109,6 +110,8 @@ export function normalizeAnswer(a: Answer): Answer {
 }
 
 interface AppCtx {
+  theme: Theme;
+  toggleTheme: () => void;
   mode: RecallMode;
   setMode: (m: RecallMode) => void;
   sessionId: string | null;
@@ -155,8 +158,30 @@ export function useApp(): AppCtx {
 }
 
 const MODE_KEY = 'whygraph.mode';
+const THEME_KEY = 'whygraph.theme';
+
+function initialTheme(): Theme {
+  const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(THEME_KEY) : null;
+  if (saved === 'light' || saved === 'dark') return saved;
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
 
 export function AppProvider({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<Theme>(() => {
+    const t = initialTheme();
+    setColorTheme(t);
+    document.documentElement.dataset.theme = t;
+    return t;
+  });
+  const toggleTheme = useCallback(() => {
+    setTheme((cur) => {
+      const next: Theme = cur === 'dark' ? 'light' : 'dark';
+      setColorTheme(next);
+      document.documentElement.dataset.theme = next;
+      localStorage.setItem(THEME_KEY, next);
+      return next;
+    });
+  }, []);
   const [mode, setModeState] = useState<RecallMode>(() => {
     const m = (typeof localStorage !== 'undefined' && localStorage.getItem(MODE_KEY)) as RecallMode | null;
     return m === 'off' || m === 'vector' || m === 'graph' ? m : 'graph';
@@ -290,6 +315,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppCtx>(
     () => ({
+      theme,
+      toggleTheme,
       mode,
       setMode,
       sessionId,
@@ -327,6 +354,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setPanelWide,
     }),
     [
+      theme,
+      toggleTheme,
       mode,
       setMode,
       sessionId,

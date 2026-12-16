@@ -78,8 +78,33 @@ export interface Superseded {
   ref?: string;
 }
 
+/** Code-map blast radius from Entire Graph, attached to /why and /check responses. */
+export interface ImpactRef {
+  name?: string;
+  kind?: string;
+  relation?: string;
+  location?: string;
+  path?: string;
+  file?: string;
+  count?: number;
+}
+export interface Impact {
+  available: boolean;
+  tool?: string;
+  symbol?: string;
+  kind?: string;
+  location?: string;
+  callers?: ImpactRef[];
+  callees?: ImpactRef[];
+  types?: ImpactRef[];
+  co_change?: (ImpactRef | string)[];
+  commit?: string;
+  ms?: number;
+}
+
 export interface Answer {
   answer: string;
+  impact?: Impact;
   citations: Citation[];
   graph: Graph;
   trace: TraceStep[];
@@ -165,6 +190,7 @@ export interface Evidence {
   provenance?: Provenance;
 }
 export interface CheckResult {
+  impact?: Impact;
   verdict: Verdict;
   summary: string;
   evidence: Evidence[];

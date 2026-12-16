@@ -320,7 +320,7 @@ function Timeline({ active }: { active: boolean }) {
                 className="relative pl-5"
               >
                 <span
-                  className="absolute left-0 top-[9px] h-[11px] w-[11px] rounded-full border-2 bg-[#07070b]"
+                  className="absolute left-0 top-[9px] h-[11px] w-[11px] rounded-full border-2 bg-[var(--canvas)]"
                   style={{ borderColor: c, boxShadow: `0 0 8px ${withAlpha(c, 0.6)}` }}
                 />
                 <div className="rounded-lg px-2 py-1.5 transition-colors hover:bg-white/[0.025]">

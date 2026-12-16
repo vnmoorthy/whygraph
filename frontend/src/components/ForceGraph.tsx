@@ -3,6 +3,7 @@ import ForceGraph2D from 'react-force-graph-2d';
 import { kindColor, kindLabel, withAlpha } from '../lib/colors';
 import { prefersReducedMotion, refMatches } from '../lib/format';
 import type { GNode, Graph } from '../types';
+import { useApp } from '../state';
 
 type FGNode = GNode & { x?: number; y?: number; __hl?: boolean };
 type FGLink = { source: string | FGNode; target: string | FGNode; label?: string };
@@ -28,6 +29,11 @@ export default function ForceGraph({ graph, highlight, focusRef, onNodeClick, hi
   const [hover, setHover] = useState<string | null>(null);
   const fitted = useRef(false);
   const reduced = useMemo(() => prefersReducedMotion(), []);
+  const { theme } = useApp();
+  const light = theme === 'light';
+  useEffect(() => {
+    fitted.current = false;
+  }, [theme]);
 
   useEffect(() => {
     const el = wrap.current;
@@ -74,14 +80,23 @@ export default function ForceGraph({ graph, highlight, focusRef, onNodeClick, hi
   const hasHl = hlSet.size > 0;
   const showAllLabels = data.nodes.length <= (compact ? 14 : 22);
 
+  const ready = size.w > 0 && size.h > 0;
   useEffect(() => {
     fitted.current = false;
     const g = fg.current;
-    if (!g) return;
-    g.d3Force('charge')?.strength(compact ? -80 : -120);
-    g.d3Force('link')?.distance(compact ? 36 : 52);
+    if (!g || !ready) return;
+    g.d3Force('charge')?.strength(compact ? -90 : -130);
+    g.d3Force('link')?.distance(compact ? 38 : 54);
     g.d3ReheatSimulation?.();
-  }, [data, compact]);
+    // Fit again once the layout has spread out, so the path is always framed.
+    const pad = compact ? 26 : 44;
+    const t1 = window.setTimeout(() => fg.current?.zoomToFit(400, pad), 700);
+    const t2 = window.setTimeout(() => fg.current?.zoomToFit(400, pad), 1700);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [data, compact, ready, theme]);
 
   useEffect(() => {
     if (!focusId || !fg.current) return;
@@ -124,14 +139,14 @@ export default function ForceGraph({ graph, highlight, focusRef, onNodeClick, hi
       }
       ctx.globalAlpha = dim ? 0.28 : 1;
       ctx.shadowColor = color;
-      ctx.shadowBlur = hl || focused || hovered ? 16 : 6;
+      ctx.shadowBlur = hl || focused || hovered ? (light ? 7 : 16) : light ? 0 : 6;
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.lineWidth = 1.2 / scale;
-      ctx.strokeStyle = hl || focused ? 'rgba(255,255,255,0.85)' : 'rgba(7,7,11,0.9)';
+      ctx.strokeStyle = hl || focused ? (light ? 'rgba(15,23,42,0.7)' : 'rgba(255,255,255,0.85)') : light ? 'rgba(255,255,255,0.95)' : 'rgba(7,7,11,0.9)';
       ctx.stroke();
       if (String(node.type) === 'quarantine' || node.quarantined) {
         ctx.strokeStyle = '#fecaca';
@@ -152,19 +167,19 @@ export default function ForceGraph({ graph, highlight, focusRef, onNodeClick, hi
         const w = ctx.measureText(text).width;
         const y = node.y + r + 4 / scale + fs * 0.85;
         ctx.globalAlpha = dim ? 0.4 : 1;
-        ctx.fillStyle = 'rgba(7,7,11,0.78)';
+        ctx.fillStyle = light ? 'rgba(255,255,255,0.9)' : 'rgba(7,7,11,0.78)';
         const padX = 3 / scale;
         const padY = 2 / scale;
         ctx.beginPath();
         ctx.roundRect?.(node.x - w / 2 - padX, y - fs * 0.85 - padY, w + padX * 2, fs + padY * 2, 3 / scale);
         ctx.fill();
-        ctx.fillStyle = hl || focused ? '#fafafa' : 'rgba(228,228,231,0.82)';
+        ctx.fillStyle = light ? (hl || focused ? '#0f172a' : 'rgba(30,41,59,0.85)') : hl || focused ? '#fafafa' : 'rgba(228,228,231,0.82)';
         ctx.textAlign = 'center';
         ctx.fillText(text, node.x, y);
       }
       ctx.restore();
     },
-    [hlSet, focusId, hover, hasHl, compact, reduced, showAllLabels],
+    [hlSet, focusId, hover, hasHl, compact, reduced, showAllLabels, light],
   );
 
   const paintPointer = useCallback((node: FGNode, color: string, ctx: CanvasRenderingContext2D) => {
@@ -186,12 +201,12 @@ export default function ForceGraph({ graph, highlight, focusRef, onNodeClick, hi
       const fs = 8.5 / scale;
       ctx.save();
       ctx.font = `500 ${fs}px "JetBrains Mono", ui-monospace, monospace`;
-      ctx.fillStyle = 'rgba(196,181,253,0.85)';
+      ctx.fillStyle = light ? 'rgba(109,40,217,0.9)' : 'rgba(196,181,253,0.85)';
       ctx.textAlign = 'center';
       ctx.fillText(l.label.toUpperCase(), (s.x + t.x) / 2, (s.y + t.y) / 2 - 2 / scale);
       ctx.restore();
     },
-    [linkHl],
+    [linkHl, light],
   );
 
   const handleClick = useCallback(
@@ -209,6 +224,7 @@ export default function ForceGraph({ graph, highlight, focusRef, onNodeClick, hi
     <div ref={wrap} className={className ?? 'h-full w-full'} style={{ cursor: hover ? 'pointer' : 'grab' }}>
       {size.w > 0 && size.h > 0 && (
         <ForceGraph2D
+          key={theme}
           ref={fg}
           width={size.w}
           height={size.h}
@@ -219,15 +235,27 @@ export default function ForceGraph({ graph, highlight, focusRef, onNodeClick, hi
           nodeCanvasObject={paintNode}
           nodeCanvasObjectMode={() => 'replace'}
           nodePointerAreaPaint={paintPointer}
-          linkColor={(l: FGLink) => (linkHl(l) ? 'rgba(196,181,253,0.75)' : hasHl ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.11)')}
+          linkColor={(l: FGLink) =>
+            linkHl(l)
+              ? light
+                ? 'rgba(109,40,217,0.6)'
+                : 'rgba(196,181,253,0.75)'
+              : hasHl
+                ? light
+                  ? 'rgba(15,23,42,0.06)'
+                  : 'rgba(255,255,255,0.05)'
+                : light
+                  ? 'rgba(15,23,42,0.16)'
+                  : 'rgba(255,255,255,0.11)'
+          }
           linkWidth={(l: FGLink) => (linkHl(l) ? 1.8 : 0.7)}
           linkDirectionalParticles={(l: FGLink) => (linkHl(l) && !reduced ? 3 : 0)}
           linkDirectionalParticleWidth={2.4}
           linkDirectionalParticleSpeed={0.0065}
-          linkDirectionalParticleColor={() => '#e9d5ff'}
+          linkDirectionalParticleColor={() => (light ? '#7c3aed' : '#e9d5ff')}
           linkDirectionalArrowLength={(l: FGLink) => (linkHl(l) ? 4 : 0)}
           linkDirectionalArrowRelPos={0.88}
-          linkDirectionalArrowColor={() => 'rgba(196,181,253,0.9)'}
+          linkDirectionalArrowColor={() => (light ? 'rgba(109,40,217,0.85)' : 'rgba(196,181,253,0.9)')}
           linkCanvasObjectMode={() => 'after'}
           linkCanvasObject={paintLinkLabel}
           onNodeHover={(n: FGNode | null) => setHover(n ? n.id : null)}

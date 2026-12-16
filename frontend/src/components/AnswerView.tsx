@@ -19,12 +19,18 @@ import {
   ThumbsUp,
   Trash2,
   X,
+  Waypoints,
+  ArrowLeft,
+  ArrowRight,
+  Shapes,
+  GitCompare,
+  GitCommitHorizontal,
 } from 'lucide-react';
 import { api, errorMessage } from '../api';
 import { MODE_META, kindColor, kindFromRef, kindLabel, opColor, withAlpha } from '../lib/colors';
 import { fmtDate, fmtMs } from '../lib/format';
 import { useApp } from '../state';
-import type { Answer, Citation, CorrectResult, RecallMode, TraceStep } from '../types';
+import type { Answer, Citation, CorrectResult, Impact, ImpactRef, RecallMode, TraceStep } from '../types';
 import ForceGraph from './ForceGraph';
 import { Button, EmptyState, ProvenanceBadge, RefChip, SectionLabel, Spinner, cx, useElapsed } from './ui';
 
@@ -37,6 +43,36 @@ const OP_ICON: Record<string, typeof Search> = {
   guard: ShieldCheck,
   route: GitBranch,
 };
+
+export const isImpactStep = (s: TraceStep): boolean => s.op === 'impact' || /entire graph|blast radius|\bimpact\b/i.test(s.label);
+export function stepIcon(s: TraceStep): typeof Search {
+  return isImpactStep(s) ? Waypoints : (OP_ICON[s.op] ?? Sparkles);
+}
+export function stepColor(s: TraceStep): string {
+  return isImpactStep(s) ? opColor('impact') : opColor(s.op);
+}
+/** Which sponsor tool did this step run on. */
+export function stepSponsor(s: TraceStep): string | null {
+  const t = `${s.op} ${s.label} ${s.detail ?? ''} ${s.model ?? ''} ${s.dataset ?? ''}`.toLowerCase();
+  if (/entire graph|code map/.test(t)) return 'Entire Graph';
+  if (/cognee/.test(t) || ['recall', 'remember', 'improve', 'forget'].includes(String(s.op))) return 'Cognee';
+  if (/novita/.test(t)) return 'Novita AI';
+  if (/snyk/.test(t)) return 'Snyk';
+  if (/entire|checkpoint/.test(t)) return 'Entire';
+  return null;
+}
+export function SponsorTag({ name, className }: { name: string; className?: string }) {
+  return (
+    <span
+      className={cx(
+        'inline-flex shrink-0 items-center rounded-[5px] border border-white/[0.1] bg-white/[0.03] px-1.5 py-px text-[9px] font-semibold uppercase tracking-[0.09em] text-zinc-400',
+        className,
+      )}
+    >
+      {name}
+    </span>
+  );
+}
 
 export function TraceList({ steps, onOpen }: { steps: TraceStep[]; onOpen?: () => void }) {
   const total = steps.reduce((a, s) => a + (s.ms || 0), 0);
@@ -61,8 +97,9 @@ export function TraceList({ steps, onOpen }: { steps: TraceStep[]; onOpen?: () =
       </div>
       <ol className="space-y-0.5">
         {steps.map((s, i) => {
-          const Icon = OP_ICON[s.op] ?? Sparkles;
-          const c = opColor(s.op);
+          const Icon = stepIcon(s);
+          const c = stepColor(s);
+          const sponsor = stepSponsor(s);
           return (
             <motion.li
               key={i}
@@ -78,14 +115,15 @@ export function TraceList({ steps, onOpen }: { steps: TraceStep[]; onOpen?: () =
                 <Icon size={11} />
               </span>
               <span className="font-mono text-[10.5px] uppercase tracking-wide" style={{ color: c }}>
-                {s.op}
+                {isImpactStep(s) ? 'impact' : s.op}
               </span>
               <span className="min-w-0 flex-1 truncate text-[12px] text-zinc-300" title={s.detail ?? s.label}>
                 {s.label}
                 {s.dataset && <span className="ml-1.5 font-mono text-[10.5px] text-zinc-500">{s.dataset}</span>}
                 {s.detail && <span className="ml-1.5 text-zinc-500">· {s.detail}</span>}
               </span>
-              <span className="shrink-0 font-mono text-[10.5px] text-zinc-500 tabular">{fmtMs(s.ms)}</span>
+              {sponsor && <SponsorTag name={sponsor} />}
+              <span className="w-[52px] shrink-0 text-right font-mono text-[10.5px] text-zinc-500 tabular">{fmtMs(s.ms)}</span>
             </motion.li>
           );
         })}
@@ -117,17 +155,19 @@ export function AnswerMarkdown({
   citations,
   activeRef,
   onRef,
+  plain,
 }: {
   text: string;
   citations: Citation[];
   activeRef?: string | null;
   onRef?: (ref: string) => void;
+  plain?: boolean;
 }) {
   const known = useMemo(() => new Set(citations.map((c) => c.id)), [citations]);
   const kinds = useMemo(() => new Map(citations.map((c) => [c.id, c.kind])), [citations]);
   const md = useMemo(() => linkifyRefs(text, known), [text, known]);
   return (
-    <div className="answer-md text-[13.5px] text-zinc-300">
+    <div className={plain ? '' : 'answer-md text-[13.5px] text-zinc-300'}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -243,6 +283,161 @@ export function LoadingRecall({ startedAt, mode, onCancel, label }: { startedAt?
   );
 }
 
+/** First bold line or first sentence becomes the headline; the rest renders as the report body. */
+export function splitHeadline(md: string): { headline: string; rest: string } {
+  const text = (md ?? '').trim();
+  if (!text) return { headline: '', rest: '' };
+  const nl = text.indexOf('\n');
+  const firstLine = (nl === -1 ? text : text.slice(0, nl)).trim();
+  const after = nl === -1 ? '' : text.slice(nl).trim();
+  const boldOnly = firstLine.match(/^\*\*(.+?)\*\*[.:]?\s*$/);
+  if (boldOnly) return { headline: boldOnly[1], rest: after };
+  if (/^#{1,3}\s+/.test(firstLine)) return { headline: firstLine.replace(/^#{1,3}\s+/, ''), rest: after };
+  const leadBold = firstLine.match(/^\*\*(.{8,200}?)\*\*[.:]?\s+(.*)$/);
+  if (leadBold) return { headline: leadBold[1].replace(/[.:]$/, ''), rest: `${leadBold[2]}\n${after}`.trim() };
+  if (/^([-*+]|\d+\.)\s|^```|^>/.test(firstLine)) return { headline: '', rest: text };
+  const paraEnd = text.search(/\n\s*\n/);
+  const para = paraEnd === -1 ? text : text.slice(0, paraEnd);
+  const tail = paraEnd === -1 ? '' : text.slice(paraEnd).trim();
+  const m = para.match(/^([\s\S]{20,280}?[.!?])(?:\s+|$)/);
+  if (m) return { headline: m[1].trim(), rest: `${para.slice(m[0].length).trim()}\n\n${tail}`.trim() };
+  if (para.length <= 280) return { headline: para.trim(), rest: tail };
+  return { headline: '', rest: text };
+}
+
+const refName = (r: ImpactRef | string): string => (typeof r === 'string' ? r : (r.name ?? r.path ?? r.file ?? '?'));
+const refLoc = (r: ImpactRef | string): string | undefined => (typeof r === 'string' ? undefined : (r.location ?? r.path ?? r.file));
+/** "sample_data/acme-pay/payments/retry.ts:26" -> "payments/retry.ts:26" */
+const shortLoc = (loc: string): string => loc.split('/').slice(-2).join('/');
+
+function ImpactRows({ title, icon: Icon, items, color }: { title: string; icon: typeof Search; items: (ImpactRef | string)[]; color: string }) {
+  const [all, setAll] = useState(false);
+  if (!items.length) return null;
+  const shown = all ? items : items.slice(0, 5);
+  return (
+    <div>
+      <div className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500">
+        <Icon size={11} style={{ color }} /> {title}
+        <span className="font-mono text-zinc-600">{items.length}</span>
+      </div>
+      <div className="overflow-hidden rounded-lg border border-white/[0.06]">
+        {shown.map((r, i) => {
+          const loc = refLoc(r);
+          const name = refName(r);
+          return (
+            <div key={i} className="flex items-center gap-2 border-b border-white/[0.05] bg-white/[0.015] px-2.5 py-1.5 last:border-b-0">
+              <span className="min-w-[72px] max-w-[55%] shrink-0 truncate font-mono text-[11.5px] text-zinc-200" title={name}>
+                {name}
+              </span>
+              {typeof r !== 'string' && (r.relation || r.kind) && (
+                <span className="shrink-0 rounded bg-white/[0.05] px-1 font-mono text-[9.5px] uppercase text-zinc-500">{r.relation ?? r.kind}</span>
+              )}
+              {typeof r !== 'string' && r.count !== undefined && <span className="shrink-0 font-mono text-[10px] text-zinc-500">×{r.count}</span>}
+              {loc && loc !== name && (
+                <span className="ml-auto min-w-0 truncate pl-2 text-right font-mono text-[10.5px] text-zinc-500" title={loc}>
+                  {shortLoc(loc)}
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {items.length > 5 && (
+        <button onClick={() => setAll((a) => !a)} className="mt-1 text-[10.5px] text-zinc-500 hover:text-zinc-200">
+          {all ? 'Show less' : `+${items.length - 5} more`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** "Blast radius" from the Entire Graph code map: who calls this symbol, what it calls, and what changes with it. */
+export function ImpactPanel({ impact }: { impact?: Impact | null }) {
+  if (!impact || !impact.available) return null;
+  const callers = impact.callers ?? [];
+  const callees = impact.callees ?? [];
+  const types = impact.types ?? [];
+  const co = impact.co_change ?? [];
+  const c = opColor('impact');
+  return (
+    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+      <SectionLabel right={<SponsorTag name="Entire Graph" />}>Blast radius · Entire Graph</SectionLabel>
+      <div className="space-y-3 rounded-xl border p-3" style={{ borderColor: withAlpha(c, 0.22), background: `linear-gradient(180deg, ${withAlpha(c, 0.06)}, transparent 70%)` }}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md" style={{ background: withAlpha(c, 0.14), color: c }}>
+            <Waypoints size={13} />
+          </span>
+          {impact.kind && <span className="rounded bg-white/[0.05] px-1.5 py-px font-mono text-[10px] uppercase text-zinc-400">{impact.kind}</span>}
+          <span className="min-w-0 truncate font-mono text-[12.5px] font-semibold text-zinc-100">{impact.symbol ?? 'symbol'}</span>
+          {impact.location && (
+            <span className="truncate font-mono text-[10.5px] text-zinc-500" title={impact.location}>
+              {shortLoc(impact.location)}
+            </span>
+          )}
+          <span className="ml-auto flex items-center gap-2 font-mono text-[10px] text-zinc-500">
+            {impact.commit && (
+              <span className="inline-flex items-center gap-1">
+                <GitCommitHorizontal size={11} /> {impact.commit.slice(0, 7)}
+              </span>
+            )}
+            {impact.ms !== undefined && <span>{fmtMs(impact.ms)}</span>}
+          </span>
+        </div>
+        <div className="grid grid-cols-3 gap-2 text-center">
+          {[
+            ['callers', callers.length],
+            ['callees', callees.length],
+            ['co-change', co.length],
+          ].map(([k, n]) => (
+            <div key={k as string} className="rounded-lg border border-white/[0.06] bg-white/[0.02] py-1.5">
+              <div className="font-mono text-[17px] font-semibold text-zinc-100 tabular">{n as number}</div>
+              <div className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-zinc-500">{k as string}</div>
+            </div>
+          ))}
+        </div>
+        <ImpactRows title="Callers" icon={ArrowLeft} items={callers} color={c} />
+        <ImpactRows title="Callees" icon={ArrowRight} items={callees} color={c} />
+        <ImpactRows title="Types" icon={Shapes} items={types} color={c} />
+        <ImpactRows title="Changes with" icon={GitCompare} items={co} color={c} />
+        {impact.tool && <div className="font-mono text-[10px] text-zinc-600">via {impact.tool}</div>}
+      </div>
+    </motion.div>
+  );
+}
+
+function SourceCard({ c, active, onClick, index }: { c: Citation; active: boolean; onClick: () => void; index: number }) {
+  const color = kindColor(c.kind);
+  return (
+    <motion.button
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.12 + index * 0.05 }}
+      onClick={onClick}
+      className={cx(
+        'group relative flex min-h-[112px] flex-col overflow-hidden rounded-xl border p-2.5 text-left transition-all',
+        active ? 'border-white/20 bg-white/[0.06]' : 'border-white/[0.07] bg-white/[0.02] hover:-translate-y-px hover:border-white/[0.14] hover:bg-white/[0.04]',
+      )}
+      style={active ? { boxShadow: `0 0 0 1px ${withAlpha(color, 0.4)}, 0 12px 30px -14px ${withAlpha(color, 0.55)}` } : undefined}
+    >
+      <span className="absolute inset-x-0 top-0 h-[2px]" style={{ background: `linear-gradient(90deg, ${color}, transparent)` }} />
+      <div className="flex items-center gap-1">
+        <RefChip refId={c.id} kind={c.kind} size="xs" />
+        <span className="ml-auto">
+          <ProvenanceBadge provenance={c.provenance} />
+        </span>
+      </div>
+      <div className="mt-1.5 line-clamp-2 text-[12px] font-medium leading-snug text-zinc-100">{c.title}</div>
+      {c.snippet && <div className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-500">{c.snippet}</div>}
+      <div className="mt-auto flex items-center gap-1.5 pt-1.5 text-[10px]">
+        <span className="font-semibold uppercase tracking-wider" style={{ color }}>
+          {kindLabel(c.kind)}
+        </span>
+        {c.date && <span className="ml-auto font-mono text-zinc-600">{fmtDate(c.date)}</span>}
+      </div>
+    </motion.button>
+  );
+}
+
 function Pill({ children, color }: { children: ReactNode; color: string }) {
   return (
     <span
@@ -304,21 +499,37 @@ export default function AnswerView({ answer, question }: { answer: Answer; quest
   };
 
   const onRef = (ref: string) => setActiveRef((cur) => (cur === ref ? null : ref));
+  const { headline, rest } = useMemo(() => (answer.empty ? { headline: '', rest: answer.answer } : splitHeadline(answer.answer)), [answer.answer, answer.empty]);
 
   return (
     <div className="space-y-4">
+      {headline && (
+        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }} className="relative pl-3.5">
+          <span className="absolute bottom-1 left-0 top-1 w-[3px] rounded-full bg-[linear-gradient(180deg,var(--accent),var(--accent-2))]" />
+          <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Answer</div>
+          <div className="answer-headline text-[17.5px] font-semibold leading-[1.4] tracking-[-0.015em] text-zinc-100 [&_p]:m-0 [&_p]:leading-[1.4]">
+            <AnswerMarkdown text={headline} citations={answer.citations} activeRef={activeRef} onRef={onRef} plain />
+          </div>
+        </motion.div>
+      )}
       <div className="flex flex-wrap items-center gap-1.5">
         {mode && <Pill color={MODE_META[mode].color}>{MODE_META[mode].label.toUpperCase()} RECALL</Pill>}
         {answer.confidence && (
-          <Pill color={answer.confidence === 'high' ? '#34d399' : answer.confidence === 'medium' ? '#fbbf24' : '#fb7185'}>
+          <Pill color={kindColor(answer.confidence === 'high' ? 'security' : answer.confidence === 'medium' ? 'checkpoint' : 'incident')}>
             {answer.confidence} confidence
           </Pill>
         )}
-        <Pill color="#a1a1aa">{fmtMs(answer.latency_ms)}</Pill>
-        <Pill color="#a1a1aa">{answer.citations.length} sources</Pill>
+        <Pill color={kindColor(undefined)}>{fmtMs(answer.latency_ms)}</Pill>
+        <Pill color={kindColor(undefined)}>{answer.citations.length} sources</Pill>
+        {answer.trace.length > 0 && (
+          <button
+            onClick={() => openTrace(answer.trace, question, answer)}
+            className="ml-auto inline-flex items-center gap-1 rounded-md border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 text-[10.5px] font-medium text-zinc-300 hover:bg-white/[0.08]"
+          >
+            <ListTree size={11} /> Memory Trace
+          </button>
+        )}
       </div>
-
-      <TraceList steps={answer.trace} onOpen={() => openTrace(answer.trace, question, answer)} />
 
       {answer.superseded && answer.superseded.length > 0 && (
         <div className="space-y-2">
@@ -364,7 +575,7 @@ export default function AnswerView({ answer, question }: { answer: Answer; quest
           />
         </div>
       ) : (
-        <AnswerMarkdown text={answer.answer} citations={answer.citations} activeRef={activeRef} onRef={onRef} />
+        rest && <AnswerMarkdown text={rest} citations={answer.citations} activeRef={activeRef} onRef={onRef} />
       )}
 
       <AnimatePresence>
@@ -393,6 +604,8 @@ export default function AnswerView({ answer, question }: { answer: Answer; quest
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ImpactPanel impact={answer.impact} />
 
       {answer.graph.nodes.length > 0 && (
         <div>
@@ -430,14 +643,16 @@ export default function AnswerView({ answer, question }: { answer: Answer; quest
 
       {answer.citations.length > 0 && (
         <div>
-          <SectionLabel>Citations</SectionLabel>
-          <div className="space-y-2">
+          <SectionLabel right={<span className="font-mono text-[10px] text-zinc-600">{answer.citations.length}</span>}>Sources</SectionLabel>
+          <div className="grid grid-cols-2 gap-2">
             {answer.citations.map((c, i) => (
-              <CitationCard key={c.id + i} c={c} index={i} active={activeRef === c.id} onClick={() => onRef(c.id)} />
+              <SourceCard key={c.id + i} c={c} index={i} active={activeRef === c.id} onClick={() => onRef(c.id)} />
             ))}
           </div>
         </div>
       )}
+
+      <TraceList steps={answer.trace} onOpen={() => openTrace(answer.trace, question, answer)} />
 
       <AnimatePresence>
         {fact && (

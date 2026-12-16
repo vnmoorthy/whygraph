@@ -91,10 +91,10 @@ function ArmCard({ arm, s, n, index }: { arm: RecallMode; s: ArmSummary; n: numb
         borderColor: withAlpha(meta.color, hero ? 0.5 : 0.14),
         background: hero
           ? `linear-gradient(180deg, ${withAlpha(meta.color, 0.17)}, ${withAlpha(meta.color, 0.03)})`
-          : 'rgba(255,255,255,0.025)',
+          : 'var(--card-soft)',
         boxShadow: hero
-          ? `0 0 44px -14px ${withAlpha(meta.color, 0.8)}, inset 0 1px 0 rgba(255,255,255,0.08)`
-          : 'inset 0 1px 0 rgba(255,255,255,0.04)',
+          ? `0 0 44px -14px ${withAlpha(meta.color, 0.8)}, inset 0 1px 0 var(--inset-hi)`
+          : 'inset 0 1px 0 var(--inset-hi)',
       }}
     >
       {hero && <div className="pointer-events-none absolute -right-6 -top-8 h-20 w-20 rounded-full blur-2xl" style={{ background: withAlpha(meta.color, 0.35) }} />}
@@ -105,7 +105,7 @@ function ArmCard({ arm, s, n, index }: { arm: RecallMode; s: ArmSummary; n: numb
         {hero && <Trophy size={12} style={{ color: meta.color }} aria-label="Best arm" />}
       </div>
       <div className="relative mt-2 flex items-baseline gap-0.5 font-mono tabular">
-        <span className={cx('font-semibold leading-none tracking-tight', hero ? 'text-[32px] text-white' : 'text-[26px] text-zinc-200')}>
+        <span className={cx('font-semibold leading-none tracking-tight', hero ? 'text-[32px] text-zinc-100' : 'text-[26px] text-zinc-200')}>
           {Math.round(hits)}
         </span>
         <span className="text-[13px] text-zinc-500">/{n}</span>

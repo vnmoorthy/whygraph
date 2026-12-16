@@ -21,7 +21,7 @@ export function Button({
   const sizes = size === 'sm' ? 'h-7 px-2.5 text-[12px]' : 'h-8.5 px-3 text-[13px]';
   const variants: Record<BtnVariant, string> = {
     primary:
-      'text-white bg-[linear-gradient(135deg,var(--accent),color-mix(in_oklab,var(--accent)_55%,var(--accent-2)))] shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_8px_24px_-8px_var(--accent)] hover:brightness-110',
+      'text-[#fff] bg-[linear-gradient(135deg,var(--accent),color-mix(in_oklab,var(--accent)_55%,var(--accent-2)))] shadow-[0_0_0_1px_rgba(255,255,255,0.12)_inset,0_8px_24px_-8px_var(--accent)] hover:brightness-110',
     ghost: 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06]',
     subtle: 'text-zinc-200 bg-white/[0.05] border border-white/[0.08] hover:bg-white/[0.09] hover:border-white/[0.14]',
     danger: 'text-rose-100 bg-rose-500/15 border border-rose-400/25 hover:bg-rose-500/25',
@@ -163,7 +163,7 @@ export function EmptyState({
       className={cx('flex flex-col items-center text-center', compact ? 'px-4 py-6' : 'px-6 py-12')}
     >
       <div className={cx('relative mb-4 rounded-2xl bg-gradient-to-b p-px', ring)}>
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#0d0d15]">{icon}</div>
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--surface-raised)]">{icon}</div>
         <div className="absolute inset-0 -z-10 rounded-2xl bg-current opacity-20 blur-xl" />
       </div>
       <div className="text-[14px] font-semibold tracking-tight text-zinc-100">{title}</div>
@@ -270,7 +270,7 @@ export function Segmented<T extends string>({
             className={cx(
               'relative z-10 inline-flex items-center gap-1.5 rounded-md font-medium transition-colors',
               size === 'sm' ? 'h-6 px-2 text-[11.5px]' : 'h-7 px-2.5 text-[12.5px]',
-              active ? 'text-white' : 'text-zinc-500 hover:text-zinc-200',
+              active ? 'text-zinc-100' : 'text-zinc-500 hover:text-zinc-200',
             )}
           >
             {active && (
@@ -278,10 +278,10 @@ export function Segmented<T extends string>({
                 layoutId={`seg-${ariaLabel}`}
                 className="absolute inset-0 -z-10 rounded-md"
                 style={{
-                  background: o.color ? withAlpha(o.color, 0.18) : 'rgba(255,255,255,0.08)',
+                  background: o.color ? withAlpha(o.color, 0.18) : 'var(--seg-bg)',
                   boxShadow: o.color
                     ? `inset 0 0 0 1px ${withAlpha(o.color, 0.45)}, 0 0 18px -4px ${withAlpha(o.color, 0.6)}`
-                    : 'inset 0 0 0 1px rgba(255,255,255,0.12)',
+                    : 'inset 0 0 0 1px var(--seg-ring)',
                 }}
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}
               />
