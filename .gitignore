@@ -32,3 +32,7 @@ coverage/
 .idea/
 .vscode/
 *.log
+
+# raw voiceover recordings stay local
+*.m4a
+video-build/

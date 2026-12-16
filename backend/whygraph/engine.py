@@ -392,7 +392,9 @@ async def check(inp: str, kind: str, session_id: str) -> dict:
         for ev in out.get("evidence") or []:
             if not isinstance(ev, dict):
                 continue
-            ref = str(ev.get("ref", "")).strip("[] ")
+            raw_ref = str(ev.get("ref", ""))
+            found = extract_refs(raw_ref)  # models sometimes return "[cp-7f3e] Title..." as the ref
+            ref = found[0] if found else raw_ref.strip("[] ")
             relation = str(ev.get("relation", "related"))
             if not ref or ref.lower() not in ctx_l:  # grounding: must be in the recalled payload
                 continue
